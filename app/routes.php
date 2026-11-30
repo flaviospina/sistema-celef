@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\controllers\Admin\AdministratorsController;
 use App\controllers\Admin\AuditController;
 use App\controllers\Admin\DashboardController;
+use App\controllers\Admin\ImportController;
 use App\controllers\Admin\LogSheetController;
 use App\controllers\Admin\RolesController;
 use App\controllers\Admin\SecurityController;
@@ -13,6 +14,7 @@ use App\controllers\Admin\SheetsController;
 use App\controllers\Admin\TechAccountController;
 use App\controllers\Admin\UsersController;
 use App\controllers\AuthController;
+use App\controllers\CandidatesController;
 use App\controllers\HomeController;
 use App\controllers\SystemController;
 
@@ -79,3 +81,19 @@ $router->post('/admin/planilha-logs',                   [LogSheetController::cla
 $router->post('/admin/planilha-logs/testar',            [LogSheetController::class, 'test']);
 $router->post('/admin/planilha-logs/enviar',            [LogSheetController::class, 'flush']);
 $router->post('/admin/planilha-logs/conferir',          [LogSheetController::class, 'compare']);
+
+// ---- administração: importações (sorteio SEEDUC, aba BD, listas de turmas) -----------------------------------
+$router->get('/admin/importacoes',                                [ImportController::class, 'index']);
+$router->post('/admin/importacoes/sorteio/analisar',              [ImportController::class, 'lotteryAnalyze']);
+$router->get('/admin/importacoes/sorteio/{token}',                [ImportController::class, 'lotteryPreview']);
+$router->post('/admin/importacoes/sorteio/{token}/gravar',        [ImportController::class, 'lotterySave']);
+$router->post('/admin/importacoes/bd',                            [ImportController::class, 'bdStart']);
+$router->post('/admin/importacoes/turmas',                        [ImportController::class, 'turmas']);
+$router->get('/admin/importacoes/vinculos',                       [ImportController::class, 'links']);
+$router->post('/admin/importacoes/vinculos/confirmar',            [ImportController::class, 'confirmLinks']);
+$router->get('/admin/importacoes/execucoes/{id}',                 [ImportController::class, 'run']);
+$router->post('/admin/importacoes/execucoes/{id}/continuar',      [ImportController::class, 'bdContinue']);
+
+// ---- candidatos do sorteio ---------------------------------------------------------------------------------------
+$router->get('/candidatos',                  [CandidatesController::class, 'index']);
+$router->post('/candidatos/{id}/situacao',   [CandidatesController::class, 'setOutcome']);

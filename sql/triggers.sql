@@ -1061,8 +1061,8 @@ BEGIN
   SET NEW.`version` = OLD.`version` + 1;
   IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
   SET NEW.`origin` = v_origin;
-  INSERT INTO `classes_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `school_year`, `grade`, `letter`, `code`, `weekday`, `starts_at`, `ends_at`, `teacher_user_id`, `classroom_email`, `classroom_id`, `room`, `capacity`, `status`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
-    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`school_year`, OLD.`grade`, OLD.`letter`, OLD.`code`, OLD.`weekday`, OLD.`starts_at`, OLD.`ends_at`, OLD.`teacher_user_id`, OLD.`classroom_email`, OLD.`classroom_id`, OLD.`room`, OLD.`capacity`, OLD.`status`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  INSERT INTO `classes_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `school_year`, `grade`, `letter`, `code`, `weekday`, `starts_at`, `ends_at`, `teacher_user_id`, `classroom_email`, `classroom_id`, `room`, `capacity`, `period`, `teacher_name`, `is_closed`, `sheet_title`, `status`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`school_year`, OLD.`grade`, OLD.`letter`, OLD.`code`, OLD.`weekday`, OLD.`starts_at`, OLD.`ends_at`, OLD.`teacher_user_id`, OLD.`classroom_email`, OLD.`classroom_id`, OLD.`room`, OLD.`capacity`, OLD.`period`, OLD.`teacher_name`, OLD.`is_closed`, OLD.`sheet_title`, OLD.`status`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
   IF @app_origin IS NULL THEN
     INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
       VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'classes', OLD.`id`,
@@ -1131,8 +1131,8 @@ BEGIN
   SET NEW.`version` = OLD.`version` + 1;
   IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
   SET NEW.`origin` = v_origin;
-  INSERT INTO `students_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `full_name`, `full_name_norm`, `school_email`, `ra_enc`, `ra_bidx`, `cpf_enc`, `cpf_bidx`, `rg_enc`, `birth_date_enc`, `birth_year`, `mother_name_enc`, `guardian_email_enc`, `guardian_email_bidx`, `guardian_phone_enc`, `address_enc`, `image_consent`, `social_media_enc`, `health_notes_enc`, `physical_education_enc`, `dentistry_enc`, `origin_school`, `group_name`, `status`, `photo_attachment_id`, `source_row_key`, `key_version`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
-    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`full_name`, OLD.`full_name_norm`, OLD.`school_email`, OLD.`ra_enc`, OLD.`ra_bidx`, OLD.`cpf_enc`, OLD.`cpf_bidx`, OLD.`rg_enc`, OLD.`birth_date_enc`, OLD.`birth_year`, OLD.`mother_name_enc`, OLD.`guardian_email_enc`, OLD.`guardian_email_bidx`, OLD.`guardian_phone_enc`, OLD.`address_enc`, OLD.`image_consent`, OLD.`social_media_enc`, OLD.`health_notes_enc`, OLD.`physical_education_enc`, OLD.`dentistry_enc`, OLD.`origin_school`, OLD.`group_name`, OLD.`status`, OLD.`photo_attachment_id`, OLD.`source_row_key`, OLD.`key_version`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  INSERT INTO `students_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `full_name`, `full_name_norm`, `school_email`, `ra_enc`, `ra_bidx`, `cpf_enc`, `cpf_bidx`, `rg_enc`, `birth_date_enc`, `birth_year`, `mother_name_enc`, `guardian_email_enc`, `guardian_email_bidx`, `guardian_phone_enc`, `address_enc`, `image_consent`, `social_media_enc`, `health_notes_enc`, `physical_education_enc`, `dentistry_enc`, `origin_school`, `group_name`, `birth_city`, `birth_state`, `skin_color_enc`, `address_complement_enc`, `residential_phone_enc`, `emergency_name_enc`, `emergency_relationship`, `emergency_phone_enc`, `parents_separated`, `lives_with_enc`, `filled_by_enc`, `observations_enc`, `photo_ref_enc`, `has_photo`, `form_submitted_at`, `extra_json`, `is_stub`, `source_row_hash`, `status`, `photo_attachment_id`, `source_row_key`, `key_version`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`full_name`, OLD.`full_name_norm`, OLD.`school_email`, OLD.`ra_enc`, OLD.`ra_bidx`, OLD.`cpf_enc`, OLD.`cpf_bidx`, OLD.`rg_enc`, OLD.`birth_date_enc`, OLD.`birth_year`, OLD.`mother_name_enc`, OLD.`guardian_email_enc`, OLD.`guardian_email_bidx`, OLD.`guardian_phone_enc`, OLD.`address_enc`, OLD.`image_consent`, OLD.`social_media_enc`, OLD.`health_notes_enc`, OLD.`physical_education_enc`, OLD.`dentistry_enc`, OLD.`origin_school`, OLD.`group_name`, OLD.`birth_city`, OLD.`birth_state`, OLD.`skin_color_enc`, OLD.`address_complement_enc`, OLD.`residential_phone_enc`, OLD.`emergency_name_enc`, OLD.`emergency_relationship`, OLD.`emergency_phone_enc`, OLD.`parents_separated`, OLD.`lives_with_enc`, OLD.`filled_by_enc`, OLD.`observations_enc`, OLD.`photo_ref_enc`, OLD.`has_photo`, OLD.`form_submitted_at`, OLD.`extra_json`, OLD.`is_stub`, OLD.`source_row_hash`, OLD.`status`, OLD.`photo_attachment_id`, OLD.`source_row_key`, OLD.`key_version`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
   IF @app_origin IS NULL THEN
     INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
       VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'students', OLD.`id`,
@@ -1201,8 +1201,8 @@ BEGIN
   SET NEW.`version` = OLD.`version` + 1;
   IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
   SET NEW.`origin` = v_origin;
-  INSERT INTO `enrollments_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `student_id`, `class_id`, `school_year`, `roll_number`, `status`, `started_on`, `ended_on`, `exit_authorized`, `notes`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
-    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`student_id`, OLD.`class_id`, OLD.`school_year`, OLD.`roll_number`, OLD.`status`, OLD.`started_on`, OLD.`ended_on`, OLD.`exit_authorized`, OLD.`notes`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  INSERT INTO `enrollments_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `student_id`, `class_id`, `school_year`, `roll_number`, `status`, `started_on`, `ended_on`, `exit_authorized`, `notes`, `link_method`, `link_confirmed_at`, `link_confirmed_by`, `previous_class_label`, `transfer_reason`, `transferred_on`, `withdrawal_reason`, `withdrawn_on`, `reenrollment_status`, `reenrolled_at`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`student_id`, OLD.`class_id`, OLD.`school_year`, OLD.`roll_number`, OLD.`status`, OLD.`started_on`, OLD.`ended_on`, OLD.`exit_authorized`, OLD.`notes`, OLD.`link_method`, OLD.`link_confirmed_at`, OLD.`link_confirmed_by`, OLD.`previous_class_label`, OLD.`transfer_reason`, OLD.`transferred_on`, OLD.`withdrawal_reason`, OLD.`withdrawn_on`, OLD.`reenrollment_status`, OLD.`reenrolled_at`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
   IF @app_origin IS NULL THEN
     INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
       VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'enrollments', OLD.`id`,
@@ -1926,6 +1926,286 @@ DROP TRIGGER IF EXISTS `trg_branding_assets_history_bd`$$
 CREATE TRIGGER `trg_branding_assets_history_bd` BEFORE DELETE ON `branding_assets_history` FOR EACH ROW
 BEGIN
   SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em branding_assets_history. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_guardians_bi`$$
+CREATE TRIGGER `trg_student_guardians_bi` BEFORE INSERT ON `student_guardians` FOR EACH ROW
+BEGIN
+  IF @app_origin IS NULL THEN
+    SET NEW.`origin` = 'FORA_DA_APLICACAO';
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_guardians', NULL,
+              JSON_OBJECT('operacao', 'INSERT', 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  ELSEIF NEW.`origin` IS NULL OR NEW.`origin` = '' OR NEW.`origin` = 'APP' THEN
+    SET NEW.`origin` = @app_origin;
+  END IF;
+  IF NEW.`created_by` IS NULL THEN SET NEW.`created_by` = @app_user_id; END IF;
+  SET NEW.`version` = 1;
+  IF NEW.`deleted_at` IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nao e permitido inserir um registro ja excluido.';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_guardians_bu`$$
+CREATE TRIGGER `trg_student_guardians_bu` BEFORE UPDATE ON `student_guardians` FOR EACH ROW
+BEGIN
+  DECLARE v_origin VARCHAR(60);
+  DECLARE v_op VARCHAR(12);
+  SET v_origin = COALESCE(@app_origin, 'FORA_DA_APLICACAO');
+  IF OLD.`deleted_at` IS NULL AND NEW.`deleted_at` IS NOT NULL THEN
+    SET v_op = 'SOFT_DELETE';
+    IF NEW.`delete_reason` IS NULL OR CHAR_LENGTH(TRIM(NEW.`delete_reason`)) < 10 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige motivo com no minimo 10 caracteres (delete_reason).';
+    END IF;
+    IF NEW.`deleted_by` IS NULL THEN SET NEW.`deleted_by` = @app_user_id; END IF;
+    IF NEW.`deleted_by` IS NULL AND v_origin NOT LIKE 'PLANILHA:%' AND v_origin NOT IN ('CRON', 'SEED', 'CARGA_INICIAL_PLANILHA') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige o usuario responsavel (deleted_by).';
+    END IF;
+  ELSEIF OLD.`deleted_at` IS NOT NULL AND NEW.`deleted_at` IS NULL THEN
+    SET v_op = 'RESTORE';
+    SET NEW.`deleted_by` = NULL;
+    SET NEW.`delete_reason` = NULL;
+  ELSE
+    SET v_op = 'UPDATE';
+  END IF;
+  SET NEW.`version` = OLD.`version` + 1;
+  IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
+  SET NEW.`origin` = v_origin;
+  INSERT INTO `student_guardians_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `student_id`, `position`, `full_name_enc`, `rg_enc`, `cpf_enc`, `cpf_bidx`, `phone_enc`, `phone2_enc`, `key_version`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`student_id`, OLD.`position`, OLD.`full_name_enc`, OLD.`rg_enc`, OLD.`cpf_enc`, OLD.`cpf_bidx`, OLD.`phone_enc`, OLD.`phone2_enc`, OLD.`key_version`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  IF @app_origin IS NULL THEN
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_guardians', OLD.`id`,
+              JSON_OBJECT('operacao', v_op, 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_guardians_bd`$$
+CREATE TRIGGER `trg_student_guardians_bd` BEFORE DELETE ON `student_guardians` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_guardians. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_guardians_history_bu`$$
+CREATE TRIGGER `trg_student_guardians_history_bu` BEFORE UPDATE ON `student_guardians_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tabela student_guardians_history e somente para inclusao: UPDATE nao permitido.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_guardians_history_bd`$$
+CREATE TRIGGER `trg_student_guardians_history_bd` BEFORE DELETE ON `student_guardians_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_guardians_history. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_pickup_persons_bi`$$
+CREATE TRIGGER `trg_student_pickup_persons_bi` BEFORE INSERT ON `student_pickup_persons` FOR EACH ROW
+BEGIN
+  IF @app_origin IS NULL THEN
+    SET NEW.`origin` = 'FORA_DA_APLICACAO';
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_pickup_persons', NULL,
+              JSON_OBJECT('operacao', 'INSERT', 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  ELSEIF NEW.`origin` IS NULL OR NEW.`origin` = '' OR NEW.`origin` = 'APP' THEN
+    SET NEW.`origin` = @app_origin;
+  END IF;
+  IF NEW.`created_by` IS NULL THEN SET NEW.`created_by` = @app_user_id; END IF;
+  SET NEW.`version` = 1;
+  IF NEW.`deleted_at` IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nao e permitido inserir um registro ja excluido.';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_pickup_persons_bu`$$
+CREATE TRIGGER `trg_student_pickup_persons_bu` BEFORE UPDATE ON `student_pickup_persons` FOR EACH ROW
+BEGIN
+  DECLARE v_origin VARCHAR(60);
+  DECLARE v_op VARCHAR(12);
+  SET v_origin = COALESCE(@app_origin, 'FORA_DA_APLICACAO');
+  IF OLD.`deleted_at` IS NULL AND NEW.`deleted_at` IS NOT NULL THEN
+    SET v_op = 'SOFT_DELETE';
+    IF NEW.`delete_reason` IS NULL OR CHAR_LENGTH(TRIM(NEW.`delete_reason`)) < 10 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige motivo com no minimo 10 caracteres (delete_reason).';
+    END IF;
+    IF NEW.`deleted_by` IS NULL THEN SET NEW.`deleted_by` = @app_user_id; END IF;
+    IF NEW.`deleted_by` IS NULL AND v_origin NOT LIKE 'PLANILHA:%' AND v_origin NOT IN ('CRON', 'SEED', 'CARGA_INICIAL_PLANILHA') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige o usuario responsavel (deleted_by).';
+    END IF;
+  ELSEIF OLD.`deleted_at` IS NOT NULL AND NEW.`deleted_at` IS NULL THEN
+    SET v_op = 'RESTORE';
+    SET NEW.`deleted_by` = NULL;
+    SET NEW.`delete_reason` = NULL;
+  ELSE
+    SET v_op = 'UPDATE';
+  END IF;
+  SET NEW.`version` = OLD.`version` + 1;
+  IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
+  SET NEW.`origin` = v_origin;
+  INSERT INTO `student_pickup_persons_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `student_id`, `position`, `full_name_enc`, `relationship`, `phone_enc`, `key_version`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`student_id`, OLD.`position`, OLD.`full_name_enc`, OLD.`relationship`, OLD.`phone_enc`, OLD.`key_version`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  IF @app_origin IS NULL THEN
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_pickup_persons', OLD.`id`,
+              JSON_OBJECT('operacao', v_op, 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_pickup_persons_bd`$$
+CREATE TRIGGER `trg_student_pickup_persons_bd` BEFORE DELETE ON `student_pickup_persons` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_pickup_persons. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_pickup_persons_history_bu`$$
+CREATE TRIGGER `trg_student_pickup_persons_history_bu` BEFORE UPDATE ON `student_pickup_persons_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tabela student_pickup_persons_history e somente para inclusao: UPDATE nao permitido.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_pickup_persons_history_bd`$$
+CREATE TRIGGER `trg_student_pickup_persons_history_bd` BEFORE DELETE ON `student_pickup_persons_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_pickup_persons_history. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_health_bi`$$
+CREATE TRIGGER `trg_student_health_bi` BEFORE INSERT ON `student_health` FOR EACH ROW
+BEGIN
+  IF @app_origin IS NULL THEN
+    SET NEW.`origin` = 'FORA_DA_APLICACAO';
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_health', NULL,
+              JSON_OBJECT('operacao', 'INSERT', 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  ELSEIF NEW.`origin` IS NULL OR NEW.`origin` = '' OR NEW.`origin` = 'APP' THEN
+    SET NEW.`origin` = @app_origin;
+  END IF;
+  IF NEW.`created_by` IS NULL THEN SET NEW.`created_by` = @app_user_id; END IF;
+  SET NEW.`version` = 1;
+  IF NEW.`deleted_at` IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nao e permitido inserir um registro ja excluido.';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_health_bu`$$
+CREATE TRIGGER `trg_student_health_bu` BEFORE UPDATE ON `student_health` FOR EACH ROW
+BEGIN
+  DECLARE v_origin VARCHAR(60);
+  DECLARE v_op VARCHAR(12);
+  SET v_origin = COALESCE(@app_origin, 'FORA_DA_APLICACAO');
+  IF OLD.`deleted_at` IS NULL AND NEW.`deleted_at` IS NOT NULL THEN
+    SET v_op = 'SOFT_DELETE';
+    IF NEW.`delete_reason` IS NULL OR CHAR_LENGTH(TRIM(NEW.`delete_reason`)) < 10 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige motivo com no minimo 10 caracteres (delete_reason).';
+    END IF;
+    IF NEW.`deleted_by` IS NULL THEN SET NEW.`deleted_by` = @app_user_id; END IF;
+    IF NEW.`deleted_by` IS NULL AND v_origin NOT LIKE 'PLANILHA:%' AND v_origin NOT IN ('CRON', 'SEED', 'CARGA_INICIAL_PLANILHA') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige o usuario responsavel (deleted_by).';
+    END IF;
+  ELSEIF OLD.`deleted_at` IS NOT NULL AND NEW.`deleted_at` IS NULL THEN
+    SET v_op = 'RESTORE';
+    SET NEW.`deleted_by` = NULL;
+    SET NEW.`delete_reason` = NULL;
+  ELSE
+    SET v_op = 'UPDATE';
+  END IF;
+  SET NEW.`version` = OLD.`version` + 1;
+  IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
+  SET NEW.`origin` = v_origin;
+  INSERT INTO `student_health_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `student_id`, `answers_enc`, `key_version`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`student_id`, OLD.`answers_enc`, OLD.`key_version`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  IF @app_origin IS NULL THEN
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'student_health', OLD.`id`,
+              JSON_OBJECT('operacao', v_op, 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_health_bd`$$
+CREATE TRIGGER `trg_student_health_bd` BEFORE DELETE ON `student_health` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_health. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_health_history_bu`$$
+CREATE TRIGGER `trg_student_health_history_bu` BEFORE UPDATE ON `student_health_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tabela student_health_history e somente para inclusao: UPDATE nao permitido.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_student_health_history_bd`$$
+CREATE TRIGGER `trg_student_health_history_bd` BEFORE DELETE ON `student_health_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em student_health_history. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_admission_candidates_bi`$$
+CREATE TRIGGER `trg_admission_candidates_bi` BEFORE INSERT ON `admission_candidates` FOR EACH ROW
+BEGIN
+  IF @app_origin IS NULL THEN
+    SET NEW.`origin` = 'FORA_DA_APLICACAO';
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'admission_candidates', NULL,
+              JSON_OBJECT('operacao', 'INSERT', 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  ELSEIF NEW.`origin` IS NULL OR NEW.`origin` = '' OR NEW.`origin` = 'APP' THEN
+    SET NEW.`origin` = @app_origin;
+  END IF;
+  IF NEW.`created_by` IS NULL THEN SET NEW.`created_by` = @app_user_id; END IF;
+  SET NEW.`version` = 1;
+  IF NEW.`deleted_at` IS NOT NULL THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Nao e permitido inserir um registro ja excluido.';
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_admission_candidates_bu`$$
+CREATE TRIGGER `trg_admission_candidates_bu` BEFORE UPDATE ON `admission_candidates` FOR EACH ROW
+BEGIN
+  DECLARE v_origin VARCHAR(60);
+  DECLARE v_op VARCHAR(12);
+  SET v_origin = COALESCE(@app_origin, 'FORA_DA_APLICACAO');
+  IF OLD.`deleted_at` IS NULL AND NEW.`deleted_at` IS NOT NULL THEN
+    SET v_op = 'SOFT_DELETE';
+    IF NEW.`delete_reason` IS NULL OR CHAR_LENGTH(TRIM(NEW.`delete_reason`)) < 10 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige motivo com no minimo 10 caracteres (delete_reason).';
+    END IF;
+    IF NEW.`deleted_by` IS NULL THEN SET NEW.`deleted_by` = @app_user_id; END IF;
+    IF NEW.`deleted_by` IS NULL AND v_origin NOT LIKE 'PLANILHA:%' AND v_origin NOT IN ('CRON', 'SEED', 'CARGA_INICIAL_PLANILHA') THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Exclusao logica exige o usuario responsavel (deleted_by).';
+    END IF;
+  ELSEIF OLD.`deleted_at` IS NOT NULL AND NEW.`deleted_at` IS NULL THEN
+    SET v_op = 'RESTORE';
+    SET NEW.`deleted_by` = NULL;
+    SET NEW.`delete_reason` = NULL;
+  ELSE
+    SET v_op = 'UPDATE';
+  END IF;
+  SET NEW.`version` = OLD.`version` + 1;
+  IF NEW.`updated_by` IS NULL OR NEW.`updated_by` <=> OLD.`updated_by` THEN SET NEW.`updated_by` = @app_user_id; END IF;
+  SET NEW.`origin` = v_origin;
+  INSERT INTO `admission_candidates_history` (`history_op`, `history_at`, `history_by`, `history_origin`, `id`, `school_year`, `language`, `grade`, `period`, `classification`, `inscription_number`, `full_name`, `full_name_norm`, `list_status`, `outcome`, `outcome_at`, `outcome_by`, `student_id`, `sync_run_id`, `notes`, `version`, `origin`, `created_at`, `created_by`, `updated_at`, `updated_by`, `deleted_at`, `deleted_by`, `delete_reason`)
+    VALUES (v_op, CURRENT_TIMESTAMP(3), @app_user_id, v_origin, OLD.`id`, OLD.`school_year`, OLD.`language`, OLD.`grade`, OLD.`period`, OLD.`classification`, OLD.`inscription_number`, OLD.`full_name`, OLD.`full_name_norm`, OLD.`list_status`, OLD.`outcome`, OLD.`outcome_at`, OLD.`outcome_by`, OLD.`student_id`, OLD.`sync_run_id`, OLD.`notes`, OLD.`version`, OLD.`origin`, OLD.`created_at`, OLD.`created_by`, OLD.`updated_at`, OLD.`updated_by`, OLD.`deleted_at`, OLD.`deleted_by`, OLD.`delete_reason`);
+  IF @app_origin IS NULL THEN
+    INSERT INTO `security_events` (`severity`, `kind`, `user_id`, `entity`, `entity_id`, `detail_json`)
+      VALUES ('CRITICO', 'FORA_DA_APLICACAO', NULL, 'admission_candidates', OLD.`id`,
+              JSON_OBJECT('operacao', v_op, 'usuario_mysql', CURRENT_USER(), 'conexao', CONNECTION_ID()));
+  END IF;
+END$$
+
+DROP TRIGGER IF EXISTS `trg_admission_candidates_bd`$$
+CREATE TRIGGER `trg_admission_candidates_bd` BEFORE DELETE ON `admission_candidates` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em admission_candidates. Use a exclusao logica (deleted_at) pela aplicacao.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_admission_candidates_history_bu`$$
+CREATE TRIGGER `trg_admission_candidates_history_bu` BEFORE UPDATE ON `admission_candidates_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Tabela admission_candidates_history e somente para inclusao: UPDATE nao permitido.';
+END$$
+
+DROP TRIGGER IF EXISTS `trg_admission_candidates_history_bd`$$
+CREATE TRIGGER `trg_admission_candidates_history_bd` BEFORE DELETE ON `admission_candidates_history` FOR EACH ROW
+BEGIN
+  SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'DELETE fisico nao permitido em admission_candidates_history. Use a exclusao logica (deleted_at) pela aplicacao.';
 END$$
 
 DELIMITER ;

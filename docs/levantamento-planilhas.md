@@ -119,10 +119,22 @@ Cabeçalhos completos dos formulários (lidos por inteiro): ver o relatório da 
 nascimento, UF, cor, ano nem turma; `Matrículas 2027` não traz e-mail nem as perguntas `É …?`. A grafia muda entre os dois
 (`Autoriza uso de imagem?` × `Autoriza uso de imagem`; um cabeçalho da rematrícula tem quebra de linha).
 
+### Cabeçalho completo (recebido em 30/11/2026)
+
+A linha 1 da `BD` foi enviada por inteiro: 83 colunas, sendo 77 com dado importável, `Idade` (calculada) e 5 sem título.
+O mapeamento campo a campo está em `app/Import/BdLayout.php`. Pontos que o cabeçalho esclareceu:
+
+- Situação: `Turma anterior`, `Motivo Transferência`, `Data Transferência` (remanejamento/transferência) e, mais à
+  direita, `Data` + `Motivo Desistência`.
+- Rematrícula: `Rematrícula`, `Rematricula 2026`, `Rematriculado`, `Data Rematrícula`, `Hora Rematrícula`.
+- Controle da secretaria: `APM`, `Declaração de Escolaridade`, `Condição da Declaração`, `Impressão`, `Possuí foto`.
+- A coluna chamada `Ano Letivo` guarda o **ano escolar** (1 a 9), ao lado de `Turma` (letra). O ano letivo de fato
+  (2026 ou 2027) não está na planilha: é informado na hora de importar.
+
 ### Pendente
 
-Texto completo dos 83 cabeçalhos da `BD`, formatos dos valores, preenchimento do CPF, como desistentes e remanejados são
-marcados, e como a foto se liga ao aluno.
+Formatos reais dos valores (datas, telefones, sim/não) e preenchimento do CPF: aparecem no relatório da primeira
+simulação feita no servidor.
 
 ## 2B. Arquivo da SEEDUC: resultado do sorteio (PDF)
 
@@ -134,7 +146,10 @@ A Secretaria **não mantém uma planilha Google**: ela envia ao CELEF um PDF, "C
 - Colunas: `CLASSIFICAÇÃO` (1..n por seção), `INSCRIÇÃO` (número único no arquivo inteiro, de 1 a 1.309), `NOME` (em maiúsculas).
 - Duas faixas por seção, indicadas por um rótulo lateral e pela cor: `CLASSIFICADOS PELO SORTEIO` (destacados em amarelo)
   e `CADASTRO RESERVA`.
-- 1.025 candidatos; nenhum nome repetido depois de normalizado. **Sem R.A., CPF, nascimento ou responsável.**
+- **1.278 candidatos**: 355 classificados (amarelo) e 923 de reserva; inscrições e nomes todos distintos.
+  **Sem R.A., CPF, nascimento ou responsável.**
+- 252 linhas da reserva vêm **sem número de classificação** (só inscrição e nome), em 10 das 18 seções. A tela de
+  conferência mostra quantas são e deixa escolher se entram como reserva.
 
 **Consequência:** a "fonte da Secretaria" não é sincronização contínua de planilha. É uma **importação anual** de uma lista
 de candidatos (classificados e reserva), cuja única chave é o número de inscrição.
@@ -155,6 +170,8 @@ de candidatos (classificados e reserva), cuja única chave é o número de inscr
 
 1. A planilha de **dados de 2026** (para onde apontam "Turmas", "Desistentes" e "Total Alunos" do menu visível) ainda não
    foi lida. Pode ser nela que estão as colunas do prompt (`R.A.`, `ENTRADA`, as duas `SAÍDA`, `GRUPO`), que não existem na `BD`.
-1A. A aba `BD` do CARÔMETRO não pôde ser exportada (328 MB). Falta a linha de cabeçalho completa e exemplos de formato.
+1A. Resolvido em parte: o cabeçalho completo da `BD` foi recebido (seção 2A). Faltam exemplos de formato dos valores, que virão da simulação.
 2. Resolvido: a Secretaria envia um PDF com o resultado do sorteio (seção 2B).
 3. Confirmar se fachada e logotipo do Menu são as imagens oficiais.
+4. O que são as 252 linhas do sorteio sem número de classificação (reserva fora da ordem? inscrições fora do prazo?).
+5. A que ano letivo (2026 ou 2027) se referem as turmas hoje registradas na `BD`.

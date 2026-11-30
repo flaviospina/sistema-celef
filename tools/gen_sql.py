@@ -320,4 +320,87 @@ w("DELIMITER ;\n")
 
 txt = '\n'.join(out)
 TRIGGERS.write_text(txt, encoding='utf-8')
+
+# ---------------------------------------------------------------- migração (opcional)
+# Uso: python3 tools/gen_sql.py --migrate <template_antigo.sql> <saida.sql> "<título>"
+# Compara o template antigo com o atual e gera ALTERs idempotentes (via procedure que consulta information_schema,
+# porque o MySQL não tem ADD COLUMN IF NOT EXISTS) + CREATE das tabelas novas e das suas *_history.
+def parse_all(text):
+    res = {}
+    for mm in re.finditer(r"(?:--\s*@(history|append-only|no-delete)[^\n]*\n)?CREATE TABLE IF NOT EXISTS `(\w+)` \((.*?)\n\) ENGINE[^;]*;", text, re.S):
+        cols = []
+        for line in mm.group(3).split('\n'):
+            cm = re.match(r"\s+`(\w+)`\s+(.*?),?\s*$", line)
+            if cm:
+                tm = re.match(r"((?:\w+)(?:\([^)]*\))?(?:\s+UNSIGNED)?)", cm.group(2))
+                cols.append((cm.group(1), cm.group(2), tm.group(1), 'GENERATED ALWAYS' in cm.group(2)))
+        res[mm.group(2)] = dict(marker=mm.group(1), cols=cols, ddl=mm.group(0))
+    return res
+
+if len(sys.argv) >= 4 and sys.argv[1] == '--migrate':
+    old = parse_all(pathlib.Path(sys.argv[2]).read_text(encoding='utf-8'))
+    new = parse_all(src)
+    full = parse_all(final_schema)       # inclui as *_history geradas
+    title = sys.argv[4] if len(sys.argv) > 4 else 'migração'
+    q = lambda x: x.replace("'", "''")
+    m = [f"""-- =====================================================================================================
+-- {pathlib.Path(sys.argv[3]).as_posix().split('sistema-celef/')[-1]}
+-- Sistema de Gestão Escolar CELEF — {title}
+--
+-- Para bancos JÁ INSTALADOS. Importar no phpMyAdmin com o usuário de instalação e, EM SEGUIDA, importar de novo
+-- sql/triggers.sql (os triggers de versionamento precisam conhecer as colunas novas).
+-- Idempotente: pode ser importado mais de uma vez. Compatível com MySQL 5.7+, MySQL 8 e MariaDB 10.6+.
+-- Instalações novas não precisam deste arquivo: sql/schema.sql já traz tudo.
+-- =====================================================================================================
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+DELIMITER $$
+DROP PROCEDURE IF EXISTS `celef_add_column`$$
+CREATE PROCEDURE `celef_add_column`(IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition TEXT)
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                 WHERE table_schema = DATABASE() AND table_name = p_table AND column_name = p_column) THEN
+    SET @celef_ddl = CONCAT('ALTER TABLE `', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
+    PREPARE celef_st FROM @celef_ddl;
+    EXECUTE celef_st;
+    DEALLOCATE PREPARE celef_st;
+  END IF;
+END$$
+DELIMITER ;
+"""]
+    n_cols = 0
+    for tname, t in new.items():
+        if tname not in old:
+            continue
+        oldnames = {c[0] for c in old[tname]['cols']}
+        added = [c for c in t['cols'] if c[0] not in oldnames]
+        if not added:
+            continue
+        m.append(f"-- ---- {tname}: {len(added)} coluna(s) nova(s)")
+        for cname, cdef, ctype, gen in added:
+            m.append(f"CALL `celef_add_column`('{tname}', '{cname}', '{q(cdef)}');")
+            n_cols += 1
+        if t['marker'] == 'history':
+            for cname, cdef, ctype, gen in added:
+                if not gen:
+                    m.append(f"CALL `celef_add_column`('{tname}_history', '{cname}', '{ctype} NULL');")
+        m.append('')
+    m.append("DROP PROCEDURE IF EXISTS `celef_add_column`;\n")
+    created = [t for t in new if t not in old]
+    if created:
+        m.append("-- ---- tabelas novas (e suas tabelas de histórico)")
+        for tname in created:
+            m.append(new[tname]['ddl'].split('\n', 1)[1] if new[tname]['ddl'].startswith('--') else new[tname]['ddl'])
+            m.append('')
+            if new[tname]['marker'] == 'history':
+                m.append(full[tname + '_history']['ddl'])
+                m.append('')
+    extra = pathlib.Path(sys.argv[3]).with_suffix('.dados.sql')
+    if extra.exists():
+        m.append(extra.read_text(encoding='utf-8'))
+    m.append("SET FOREIGN_KEY_CHECKS = 1;\n")
+    pathlib.Path(sys.argv[3]).write_text('\n'.join(m), encoding='utf-8')
+    print(f"migração: {n_cols} coluna(s) em tabelas existentes, {len(created)} tabela(s) nova(s) → {sys.argv[3]}")
 print(f"tabelas lidas: {len(tables)} | history: {sum(1 for t in tables.values() if t['marker']=='history')} | append-only: {sum(1 for t in tables.values() if t['marker']=='append-only')} | no-delete: {sum(1 for t in tables.values() if t['marker']=='no-delete')}")

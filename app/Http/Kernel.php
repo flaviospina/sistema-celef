@@ -60,6 +60,12 @@ final class Kernel
             }
 
             // Todo POST exige token CSRF válido (fail-closed)
+            if ($request->isPost() && $_POST === [] && $_FILES === [] && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
+                && str_starts_with(strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? '')), 'multipart/form-data')) {
+                // envio maior que post_max_size: o PHP descarta o corpo inteiro (sem campos nem token) — explica em vez de dizer "sessão expirada"
+                self::error($request, 413, 'Arquivo grande demais', 'O arquivo enviado excede o limite de envio do servidor (' . ini_get('post_max_size')
+                    . '). Aumente upload_max_filesize e post_max_size no cPanel (MultiPHP INI Editor) ou envie um arquivo menor.');
+            }
             if ($request->isPost() && !Csrf::validate(Csrf::fromRequest())) {
                 Logger::warning('CSRF inválido', ['rota' => $request->path, 'ip' => RequestContext::ip(), 'motivo' => Csrf::$lastFailure]);
                 $detail = (!Config::isProduction() || Config::bool('APP_DEBUG_ERRORS', false)) ? (string) Csrf::$lastFailure : null;

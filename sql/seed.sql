@@ -85,7 +85,10 @@ INSERT IGNORE INTO `permissions` (`code`, `module`, `description`, `is_sensitive
   ('admin.configuracoes',       'admin',         'Configurações gerais', 1),
   ('admin.lixeira',             'admin',         'Ver e restaurar registros excluídos', 1),
   ('admin.identidade_visual',   'admin',         'Trocar logo, fachada e favicon', 0),
-  ('admin.backups',             'admin',         'Ver backups e registrar teste de restauração', 1);
+  ('admin.backups',             'admin',         'Ver backups e registrar teste de restauração', 1),
+  ('admin.importacoes',         'admin',         'Importar o sorteio da SEEDUC, a BD e as listas de turmas (carga de dados)', 1),
+  ('candidato.ver',             'candidato',     'Ver candidatos do sorteio da SEEDUC', 0),
+  ('candidato.editar',          'candidato',     'Registrar convocação, matrícula ou desistência de candidato', 0);
 
 -- -----------------------------------------------------------------------------------------------------
 -- 3. Permissões por perfil (ajustáveis em Admin → Perfis e permissões)
@@ -111,7 +114,7 @@ INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
     'transferencia.ver', 'transferencia.registrar',
     'documento.ver', 'documento.criar', 'documento.editar',
     'carometro.ver', 'carometro.cracha', 'declaracao.emitir',
-    'funcionario.ver', 'indicadores.ver', 'exportar', 'lgpd.relatorio_acessos');
+    'funcionario.ver', 'indicadores.ver', 'exportar', 'lgpd.relatorio_acessos', 'candidato.ver', 'candidato.editar');
 
 -- COORDENACAO
 INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
@@ -122,7 +125,7 @@ INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
     'remanejamento.ver', 'desistencia.ver', 'transferencia.ver',
     'diario.ver', 'diario.editar', 'diario.editar_fora_prazo', 'diario.aprovar_edicao',
     'documento.ver', 'documento.criar', 'documento.editar', 'documento.ver_laudo',
-    'carometro.ver', 'indicadores.ver');
+    'carometro.ver', 'indicadores.ver', 'candidato.ver');
 
 -- PROFESSOR (escopo restrito às próprias turmas, aplicado no SQL pela app)
 INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
@@ -137,7 +140,7 @@ INSERT IGNORE INTO `role_permissions` (`role_id`, `permission_id`)
   WHERE r.`code` = 'AUDITOR' AND p.`code` IN (
     'aluno.ver', 'aluno.historico', 'turma.ver', 'matricula.ver',
     'remanejamento.ver', 'desistencia.ver', 'transferencia.ver', 'diario.ver', 'indicadores.ver',
-    'auditoria.ver', 'auditoria.verificar', 'auditoria.conferir_planilha', 'lgpd.relatorio_acessos');
+    'auditoria.ver', 'auditoria.verificar', 'auditoria.conferir_planilha', 'lgpd.relatorio_acessos', 'candidato.ver');
 
 -- -----------------------------------------------------------------------------------------------------
 -- 4. Configurações iniciais

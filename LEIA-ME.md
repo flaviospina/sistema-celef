@@ -286,7 +286,62 @@ cPanel → Cron Jobs, a cada 5 minutos:
 
 ---
 
-## 6. Próximas fases
+## 6. Fase 5A — Importações (sorteio da SEEDUC, aba BD e listas de turmas)
 
-Fase 5 (sincronização), 6–10 (módulos),
+### 6.1 O que foi entregue
+
+| Arquivo | Conteúdo |
+|---|---|
+| `sql/migrations/002_fase5a.sql` | colunas novas em `students`, `enrollments`, `classes`, `sync_runs`; tabelas `student_guardians`, `student_pickup_persons`, `student_health`, `admission_candidates` (e os respectivos `*_history`); permissões `admin.importacoes`, `candidato.ver`, `candidato.editar` |
+| `app/Import/PdfTextExtractor.php`, `LotteryPdfParser.php`, `LotteryImporter.php` | leitura do PDF do sorteio em PHP puro (texto + destaque amarelo), conferência e gravação dos candidatos |
+| `app/Import/BdLayout.php`, `FieldParser.php`, `BdImporter.php` | importação da aba `BD` (83 colunas): ficha completa, responsáveis, saúde, turma e situação |
+| `app/Import/TurmasImporter.php` | leitura das abas de ano em blocos; turmas, matrículas e vínculo por nome |
+| `app/models/StudentRepository.php`, `ClassRepository.php`, `EnrollmentRepository.php` | gravação com criptografia de campo, versão e auditoria |
+| `app/controllers/Admin/ImportController.php`, `app/controllers/CandidatesController.php` | telas **Admin → Importações** e **Candidatos** |
+
+### 6.2 Como publicar
+
+1. **phpMyAdmin** → banco do CELEF → **Importar** `sql/migrations/002_fase5a.sql`.
+2. Em seguida, **Importar** de novo `sql/triggers.sql` (os triggers precisam conhecer as colunas novas). Nesta ordem.
+3. **Gerenciador de Arquivos**: substitua as pastas `app/` e `public/` pelas desta versão. **Não toque** em `.env` nem em `storage/`.
+4. Abra `/status`: deve mostrar a versão **0.5.0** e tudo em verde.
+5. Pré-requisito das importações de planilha: Fase 4 concluída (conta técnica conectada e as planilhas CARÔMETRO e
+   TURMAS-2027 cadastradas em **Admin → Planilhas conectadas**, com o **ano letivo** preenchido na de turmas).
+   O sorteio (PDF) não depende disso.
+
+### 6.3 Como usar (Admin → Importações)
+
+Toda importação de planilha tem **Simular** (não grava nada, só gera o relatório) e **Gravar** (exige marcar a caixa de
+confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
+
+1. **Sorteio da SEEDUC**: envie o PDF. O sistema mostra, por ano e período, quantos classificados e quantos de reserva
+   leu. Confira com o documento, informe o ano letivo e confirme. Os candidatos ficam em **Candidatos** (menu inicial),
+   onde a secretaria registra *convocado*, *matriculado*, *desistiu* ou *não compareceu*.
+2. **Aba BD** (primeiro): escolha a planilha CARÔMETRO, a aba `BD` e o **ano letivo a que as turmas da BD se referem**.
+   Simule, leia o relatório, depois grave. Em planilhas grandes a importação anda em partes e continua sozinha na tela.
+3. **Listas de turmas** (depois): escolha a planilha TURMAS. Cria as turmas (dia, horário e professor vêm do título de
+   cada bloco) e as matrículas.
+4. **Conferir vínculos**: quem estava na lista de turma mas não na BD vira *ficha provisória* (só o nome) e aparece em
+   **Vínculos por nome**. Quando a secretaria completar a BD e a importação for repetida, a ficha é completada e o
+   vínculo pode ser confirmado.
+
+### 6.4 O que vale saber
+
+- **Quem é o aluno**: pelo CPF válido; sem CPF, pelo e-mail do aluno; sem os dois, por nome (só se for único e a data
+  de nascimento não contradisser). Homônimo nunca é vinculado automaticamente.
+- **O relatório não expõe dados**: nomes abreviados ("Ana L."), CPF mascarado. CPF, RG, endereço, telefones,
+  nascimento, contato de emergência, cor e todo o questionário de saúde são gravados cifrados.
+- **CPF sem zero à esquerda** (a planilha guarda como número) é recomposto. CPF que não confere é guardado, mas não
+  serve de chave e aparece no relatório.
+- **A linha de baixo vence**: se o mesmo CPF aparece duas vezes na BD, vale a linha mais abaixo.
+- **Limite de envio**: se o PDF for maior que o limite do servidor, a tela diz qual é o limite
+  (cPanel → MultiPHP INI Editor → `upload_max_filesize` e `post_max_size`). O arquivo de 2027 tem 1,5 MB.
+- **PDF não reconhecido** (digitalizado ou protegido): use a opção "cole o texto" na mesma tela.
+- As planilhas **não são alteradas** nesta fase: o sistema só lê. A escrita de volta é a Fase 5B.
+
+---
+
+## 7. Próximas fases
+
+Fase 5B (sincronização contínua Sistema → planilhas, detecção de alteração externa), 6–10 (módulos),
 11 (testes de segurança). Cada fase acrescenta aqui a sua seção "Como publicar".

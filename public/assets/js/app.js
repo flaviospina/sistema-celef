@@ -67,3 +67,15 @@
     leitor.readAsText(f);
   });
 })();
+
+// ---- Importações: confirmação por botão, envio automático da próxima parte e barra de progresso -------------
+(function () {
+  'use strict';
+  document.querySelectorAll('button[data-confirm-button]').forEach(function (b) {
+    b.addEventListener('click', function (ev) { if (!window.confirm(b.getAttribute('data-confirm-button'))) { ev.preventDefault(); } });
+  });
+  document.querySelectorAll('form[data-auto-submit]').forEach(function (f) {
+    window.setTimeout(function () { f.submit(); }, parseInt(f.getAttribute('data-auto-submit'), 10) || 1500);
+  });
+  document.querySelectorAll('.celef-progress[data-pct]').forEach(function (bar) { bar.style.width = bar.getAttribute('data-pct') + '%'; });
+})();

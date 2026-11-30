@@ -10,6 +10,7 @@ final class HomeController extends AuthenticatedController
 {
     /** Módulos do sistema: rótulo, rota, permissões que liberam, fase em que fica disponível. */
     public const MODULES = [
+        ['label' => 'Candidatos',      'icon' => '🎟️', 'path' => '/candidatos',     'perms' => ['candidato.ver'],                               'phase' => 5],
         ['label' => 'Alunos',          'icon' => '🎓', 'path' => '/alunos',         'perms' => ['aluno.ver'],                                   'phase' => 6],
         ['label' => 'Turmas',          'icon' => '🏫', 'path' => '/turmas',         'perms' => ['turma.ver'],                                   'phase' => 6],
         ['label' => 'Remanejamentos',  'icon' => '🔁', 'path' => '/remanejamentos', 'perms' => ['remanejamento.ver'],                           'phase' => 7],
@@ -37,7 +38,7 @@ final class HomeController extends AuthenticatedController
                 }
             }
             if ($allowed) {
-                $m['disponivel'] = $m['phase'] <= 3;
+                $m['disponivel'] = $m['phase'] <= 5 && !in_array($m['path'], ['/alunos', '/turmas'], true);
                 $modules[] = $m;
             }
         }

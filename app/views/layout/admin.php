@@ -7,6 +7,7 @@ $secoes = [
   'conta_tecnica'   => ['Conta técnica Google', '/admin/conta-tecnica', $can('admin.conta_tecnica')],
   'planilhas'       => ['Planilhas conectadas', '/admin/planilhas', $can('admin.planilhas')],
   'planilha_logs'   => ['Planilha de logs', '/admin/planilha-logs', $can('admin.planilha_logs')],
+  'importacoes'     => ['Importações', '/admin/importacoes', $can('admin.importacoes')],
   'sincronizacao'   => ['Sincronização', '/admin/sincronizacao', $can('admin.sincronizacao')],
   'auditoria'       => ['Auditoria', '/admin/auditoria', $can('auditoria.ver')],
   'seguranca'       => ['Segurança', '/admin/seguranca', $can('admin.seguranca')],
@@ -14,7 +15,7 @@ $secoes = [
   'identidade'      => ['Identidade visual', '/admin/identidade-visual', $can('admin.identidade_visual')],
   'lixeira'         => ['Lixeira', '/admin/lixeira', $can('admin.lixeira')],
 ];
-$disponiveis = ['inicio', 'usuarios', 'administradores', 'perfis', 'conta_tecnica', 'planilhas', 'planilha_logs', 'auditoria', 'seguranca', 'configuracoes'];
+$disponiveis = ['inicio', 'usuarios', 'administradores', 'perfis', 'conta_tecnica', 'planilhas', 'planilha_logs', 'importacoes', 'auditoria', 'seguranca', 'configuracoes'];
 ob_start(); ?>
 <div class="row g-4">
   <aside class="col-lg-3 col-xl-2">
