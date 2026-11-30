@@ -124,6 +124,21 @@ nascimento, UF, cor, ano nem turma; `Matrículas 2027` não traz e-mail nem as p
 Texto completo dos 83 cabeçalhos da `BD`, formatos dos valores, preenchimento do CPF, como desistentes e remanejados são
 marcados, e como a foto se liga ao aluno.
 
+## 2B. Arquivo da SEEDUC: resultado do sorteio (PDF)
+
+A Secretaria **não mantém uma planilha Google**: ela envia ao CELEF um PDF, "Classificados no sorteio – publicação 2027"
+(35 páginas), gerado a partir de uma planilha.
+
+- 18 seções: 1º ao 9º ano × período (`MANHÃ` e `VESPERTINO` do 1º ao 5º; `MANHÃ` e `TARDE` do 6º ao 9º). Idioma no
+  cabeçalho da página: `Inglês`.
+- Colunas: `CLASSIFICAÇÃO` (1..n por seção), `INSCRIÇÃO` (número único no arquivo inteiro, de 1 a 1.309), `NOME` (em maiúsculas).
+- Duas faixas por seção, indicadas por um rótulo lateral e pela cor: `CLASSIFICADOS PELO SORTEIO` (destacados em amarelo)
+  e `CADASTRO RESERVA`.
+- 1.025 candidatos; nenhum nome repetido depois de normalizado. **Sem R.A., CPF, nascimento ou responsável.**
+
+**Consequência:** a "fonte da Secretaria" não é sincronização contínua de planilha. É uma **importação anual** de uma lista
+de candidatos (classificados e reserva), cuja única chave é o número de inscrição.
+
 ## 3. O que muda no projeto
 
 | Premissa do prompt/modelagem | Realidade | Ajuste |
@@ -141,5 +156,5 @@ marcados, e como a foto se liga ao aluno.
 1. A planilha de **dados de 2026** (para onde apontam "Turmas", "Desistentes" e "Total Alunos" do menu visível) ainda não
    foi lida. Pode ser nela que estão as colunas do prompt (`R.A.`, `ENTRADA`, as duas `SAÍDA`, `GRUPO`), que não existem na `BD`.
 1A. A aba `BD` do CARÔMETRO não pôde ser exportada (328 MB). Falta a linha de cabeçalho completa e exemplos de formato.
-2. A planilha da **Secretaria de Educação** ainda não foi lida.
+2. Resolvido: a Secretaria envia um PDF com o resultado do sorteio (seção 2B).
 3. Confirmar se fachada e logotipo do Menu são as imagens oficiais.
