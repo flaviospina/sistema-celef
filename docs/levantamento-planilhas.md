@@ -76,6 +76,54 @@ Data e responsável dividem a mesma célula. Dois cabeçalhos têm espaços sobr
   vagas e nenhum aluno aparece como 15). Cinco células e os três totais gerais estão em `#REF!`; seis turmas não aparecem.
 - `TOTAL ALUNOS` (oculta): painel com referências deslocadas de ano; todos os totais em `#N/A`.
 
+## 2A. CARÔMETRO (planilha onde fica a aba `BD`)
+
+**Leitura incompleta.** O arquivo tem 328 MB (provavelmente fotos embutidas) e o Google recusa a exportação
+("File too large for export"). Só foi possível ver a lista de abas, os intervalos e a linha 1 de cada aba, com os
+cabeçalhos longos cortados em 4 caracteres. Nenhuma célula de dados foi lida.
+
+### Abas
+
+| Aba | Intervalo | Natureza |
+|---|---|---|
+| `Matrículas 2027` | A1:AV1 | respostas de formulário (só cabeçalho, 48 colunas) |
+| `Rematrícula 2027` | A1:AV867 | respostas de formulário (até 866 respostas, 48 colunas) |
+| `CAROMETRO` | A1:Q66 | layout |
+| `BD` | A1:CE1160 | **83 colunas, até 1.159 linhas** |
+| `Cópia de BD 05/10` | A1:CE1162 | cópia da BD |
+| `Lista_Suspensa` | A1:G1160 | apoio a listas |
+| `Comp_arq` | A1:BS1235 | 71 colunas, parece base anterior |
+| `Crachá`, `Novo Crachá (3)`, `Novo Crachá (2)`, `Novo Crachá ` | pequenos | layouts de crachá |
+| `Página6` | A1:A1269 | uma coluna |
+| `origem` | A1:CE1332 | mesmas 83 posições da BD, rótulos um pouco diferentes |
+
+### A `BD` não tem as colunas descritas no prompt
+
+A lista do prompt (`Nº, NOME, E-MAIL, ENTRADA, SAÍDA, NASCIMENTO, R.A., … GRUPO, ESCOLA`) **não corresponde** à `BD`.
+A `BD` é a consolidação dos formulários de matrícula e rematrícula, mais colunas de controle da escola. Pelo que se vê na linha 1:
+
+- **Não existem:** `R.A.`, `ENTRADA`, `SAÍDA`, `NOME DA MÃE`, `REDES SOCIAIS`, `EDUCAÇÃO FÍSICA`, `ODONTOLOGIA`, `GRUPO`.
+- **Existem (inferido pelos prefixos e pelos cabeçalhos completos dos formulários):** carimbo de data/hora; e-mail; nome do
+  aluno; observações; ano; turma (duas colunas); motivo e data (situação); dia; horário; professor; data e cidade de
+  nascimento; idade; RG, UF e CPF do aluno; escola da rede; **dois responsáveis** (nome, RG, CPF, dois telefones cada);
+  endereço em duas colunas (`Rua, nº, Bairro` e complemento); telefone residencial; e-mail de contato;
+  **questionário de saúde** (alergia a medicamento, alergia, deficiência, transtorno com laudo, nível de suporte em TEA,
+  hipertensão, epilepsia, diabetes, asma, bronquite, tratamento médico); contato de emergência; **autorização de imagem**;
+  **autorização para sair sozinho** (só maiores de 12 anos); **duas pessoas autorizadas a buscar o aluno**; responsável pelo
+  preenchimento; pais separados e com quem mora; foto; APM; declaração; cor/raça; condições de saúde; impressão; data e hora.
+- **Candidata a chave do aluno:** `CPF do aluno` (formato e preenchimento não verificados).
+- Série e turma em colunas separadas (`Ano`, `Turma`), além de `Dia`, `Horário` e `Professor`: os mesmos elementos do
+  título de bloco da TURMAS-2027.
+
+Cabeçalhos completos dos formulários (lidos por inteiro): ver o relatório da leitura; em resumo, `Rematrícula 2027` não traz
+nascimento, UF, cor, ano nem turma; `Matrículas 2027` não traz e-mail nem as perguntas `É …?`. A grafia muda entre os dois
+(`Autoriza uso de imagem?` × `Autoriza uso de imagem`; um cabeçalho da rematrícula tem quebra de linha).
+
+### Pendente
+
+Texto completo dos 83 cabeçalhos da `BD`, formatos dos valores, preenchimento do CPF, como desistentes e remanejados são
+marcados, e como a foto se liga ao aluno.
+
 ## 3. O que muda no projeto
 
 | Premissa do prompt/modelagem | Realidade | Ajuste |
@@ -91,6 +139,7 @@ Data e responsável dividem a mesma célula. Dois cabeçalhos têm espaços sobr
 ## 4. Pendências de informação
 
 1. A planilha de **dados de 2026** (para onde apontam "Turmas", "Desistentes" e "Total Alunos" do menu visível) ainda não
-   foi lida. É nela que devem estar R.A., CPF, RG, responsáveis e as duas colunas "SAÍDA".
+   foi lida. Pode ser nela que estão as colunas do prompt (`R.A.`, `ENTRADA`, as duas `SAÍDA`, `GRUPO`), que não existem na `BD`.
+1A. A aba `BD` do CARÔMETRO não pôde ser exportada (328 MB). Falta a linha de cabeçalho completa e exemplos de formato.
 2. A planilha da **Secretaria de Educação** ainda não foi lida.
 3. Confirmar se fachada e logotipo do Menu são as imagens oficiais.
