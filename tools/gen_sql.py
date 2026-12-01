@@ -360,8 +360,12 @@ DELIMITER $$
 DROP PROCEDURE IF EXISTS `celef_add_column`$$
 CREATE PROCEDURE `celef_add_column`(IN p_table VARCHAR(64), IN p_column VARCHAR(64), IN p_definition TEXT)
 BEGIN
+  -- Comparação em binário: os parâmetros herdam o collation padrão do banco (no cPanel, utf8_unicode_ci) e o
+  -- information_schema usa utf8_general_ci; comparar direto dá o erro #1267 "combinação ilegal de collations".
   IF NOT EXISTS (SELECT 1 FROM information_schema.columns
-                 WHERE table_schema = DATABASE() AND table_name = p_table AND column_name = p_column) THEN
+                 WHERE table_schema = DATABASE()
+                   AND CAST(table_name AS BINARY) = CAST(p_table AS BINARY)
+                   AND CAST(column_name AS BINARY) = CAST(p_column AS BINARY)) THEN
     SET @celef_ddl = CONCAT('ALTER TABLE `', p_table, '` ADD COLUMN `', p_column, '` ', p_definition);
     PREPARE celef_st FROM @celef_ddl;
     EXECUTE celef_st;
