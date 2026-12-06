@@ -39,6 +39,11 @@ final class ImportController extends AdminController
         $this->render('admin/importacoes/index', ['titulo' => 'Importações', 'secaoAdmin' => 'importacoes', 'planilhas' => $sheets, 'execucoes' => $runs,
             'conectada' => GoogleOAuthToken::isConnected(), 'anoAtual' => (int) (Database::value('SELECT school_year FROM school_years WHERE is_current = 1 LIMIT 1') ?? date('Y')),
             'pendentesVinculo' => (int) Database::value("SELECT COUNT(*) FROM enrollments WHERE link_method = 'NOME' AND link_confirmed_at IS NULL AND deleted_at IS NULL"),
+            'porAno' => Database::rows("SELECT y.school_year, (SELECT COUNT(*) FROM classes c WHERE c.school_year = y.school_year AND c.deleted_at IS NULL) AS turmas,
+                                               SUM(e.status = 'ATIVA') AS ativas, SUM(e.status = 'DESISTENTE') AS desistentes, SUM(e.status = 'REMANEJADA') AS remanejadas, SUM(e.status = 'TRANSFERIDA') AS transferidas
+                                        FROM school_years y LEFT JOIN enrollments e ON e.school_year = y.school_year AND e.deleted_at IS NULL
+                                        GROUP BY y.school_year HAVING turmas > 0 OR COUNT(e.id) > 0 ORDER BY y.school_year DESC"),
+            'semTurma' => (int) Database::value('SELECT COUNT(*) FROM students s WHERE s.deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM enrollments e WHERE e.student_id = s.id AND e.deleted_at IS NULL)'),
             'totais' => ['alunos' => (int) Database::value('SELECT COUNT(*) FROM students WHERE deleted_at IS NULL'),
                          'provisorias' => (int) Database::value('SELECT COUNT(*) FROM students WHERE deleted_at IS NULL AND is_stub = 1'),
                          'turmas' => (int) Database::value('SELECT COUNT(*) FROM classes WHERE deleted_at IS NULL'),

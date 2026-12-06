@@ -28,9 +28,10 @@ final class ClassRepository
 
     /**
      * Localiza ou cria a turma; atributos informados (dia, horário, professor…) atualizam o cadastro quando mudam.
+     * Com $fillOnly, um atributo já preenchido não é trocado.
      * @param array<string,mixed> $attrs  @return array{id:int,created:bool,updated:bool}
      */
-    public static function findOrCreate(int $year, int $grade, string $letter, array $attrs, int $actorId): array
+    public static function findOrCreate(int $year, int $grade, string $letter, array $attrs, int $actorId, bool $fillOnly = false): array
     {
         $letter = mb_strtoupper($letter);
         $attrs = array_intersect_key($attrs, array_flip(['weekday', 'starts_at', 'ends_at', 'period', 'teacher_name', 'is_closed', 'sheet_title', 'classroom_email']));
@@ -51,6 +52,9 @@ final class ClassRepository
                 continue;   // importação nunca apaga um atributo já preenchido
             }
             $old = $cur[$k];
+            if ($fillOnly && $old !== null && $k !== 'is_closed') {
+                continue;   // só completa o que está vazio (várias linhas da BD falam da mesma turma, nem sempre do mesmo jeito)
+            }
             if ($k === 'is_closed') { $old = (int) $old; $v = (int) $v; }
             if ((string) $old !== (string) $v) {
                 $changes[$k] = $v;

@@ -1,7 +1,7 @@
 <?php $x = $exec; $nomes = ['SORTEIO_PDF' => 'Sorteio da SEEDUC', 'BD' => 'Aba BD', 'TURMAS' => 'Listas de turmas']; $c = $resumo['contagens'] ?? ($cursor['counts'] ?? []);
 $rotulos = ['lidas' => 'Linhas com aluno lidas', 'criadas' => 'Fichas/candidatos novos', 'atualizadas' => 'Atualizadas', 'inalteradas' => 'Sem alteração', 'ignoradas' => 'Ignoradas (duplicadas ou na lixeira)',
   'sem_classificacao_ignoradas' => 'Sem classificação (não incluídas)', 'turmas_lidas' => 'Turmas lidas', 'turmas_criadas' => 'Turmas novas', 'turmas_atualizadas' => 'Turmas atualizadas', 'turmas_inalteradas' => 'Turmas sem alteração',
-  'matriculas_criadas' => 'Matrículas novas', 'matriculas_atualizadas' => 'Matrículas atualizadas', 'matriculas_inalteradas' => 'Matrículas sem alteração', 'vinculados_por_nome' => 'Ligados à ficha pelo nome',
+  'matriculas_criadas' => 'Matrículas novas', 'remanejadas' => 'Mudanças de turma (remanejamento)', 'matriculas_atualizadas' => 'Matrículas atualizadas', 'matriculas_inalteradas' => 'Matrículas sem alteração', 'vinculados_por_nome' => 'Ligados à ficha pelo nome',
   'fichas_provisorias' => 'Fichas provisórias (só nome)', 'pendentes' => 'Sem vínculo (homônimos)', 'sem_nome' => 'Linhas sem nome (puladas)', 'erros' => 'Linhas com erro',
   'achados_erro' => 'Achados: erros', 'achados_aviso' => 'Achados: avisos', 'achados_info' => 'Achados: informações']; ?>
 <div class="d-flex flex-wrap justify-content-between align-items-center mb-2 gap-2">

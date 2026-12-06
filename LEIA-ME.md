@@ -304,7 +304,7 @@ cPanel → Cron Jobs, a cada 5 minutos:
 1. **phpMyAdmin** → banco do CELEF → **Importar** `sql/migrations/002_fase5a.sql`.
 2. Em seguida, **Importar** de novo `sql/triggers.sql` (os triggers precisam conhecer as colunas novas). Nesta ordem.
 3. **Gerenciador de Arquivos**: substitua as pastas `app/` e `public/` pelas desta versão. **Não toque** em `.env` nem em `storage/`.
-4. Abra `/status`: deve mostrar a versão **0.5.0** e tudo em verde.
+4. Abra `/status`: deve mostrar a versão **0.5.1** e tudo em verde.
 5. Pré-requisito das importações de planilha: Fase 4 concluída (conta técnica conectada e as planilhas CARÔMETRO e
    TURMAS-2027 cadastradas em **Admin → Planilhas conectadas**, com o **ano letivo** preenchido na de turmas).
    O sorteio (PDF) não depende disso.
@@ -319,7 +319,8 @@ confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
    onde a secretaria registra *convocado*, *matriculado*, *desistiu* ou *não compareceu*.
 2. **Aba BD** (primeiro): escolha a planilha CARÔMETRO, a aba `BD` e o **ano letivo a que as turmas da BD se referem**.
    Simule, leia o relatório, depois grave. Em planilhas grandes a importação anda em partes e continua sozinha na tela.
-3. **Listas de turmas** (depois): escolha a planilha TURMAS. Cria as turmas (dia, horário e professor vêm do título de
+3. **Listas de turmas** (depois, e só se houver uma planilha de turmas daquele ano): escolha a planilha TURMAS — não a
+   da BD. A BD sozinha já cria as turmas e as matrículas do ano informado. Cria as turmas (dia, horário e professor vêm do título de
    cada bloco) e as matrículas.
 4. **Conferir vínculos**: quem estava na lista de turma mas não na BD vira *ficha provisória* (só o nome) e aparece em
    **Vínculos por nome**. Quando a secretaria completar a BD e a importação for repetida, a ficha é completada e o
@@ -333,7 +334,18 @@ confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
   nascimento, contato de emergência, cor e todo o questionário de saúde são gravados cifrados.
 - **CPF sem zero à esquerda** (a planilha guarda como número) é recomposto. CPF que não confere é guardado, mas não
   serve de chave e aparece no relatório.
-- **A linha de baixo vence**: se o mesmo CPF aparece duas vezes na BD, vale a linha mais abaixo.
+- **Mesmo aluno em duas linhas da BD**: o sistema decide isso antes de gravar e mostra na simulação (itens
+  `DUPLICADO_CPF`, `DUPLICADO_NOME`, `DUPLICADO_EMAIL`). Vale a linha mais abaixo; se faltar nela o CPF, o e-mail ou o
+  nascimento, eles são aproveitados da linha de cima. Duas linhas são o mesmo aluno quando têm o mesmo CPF; ou o mesmo
+  nome sem CPF nem nascimento que os diferencie; ou o mesmo e-mail **e** o mesmo nascimento. Irmãos que usam o mesmo
+  e-mail continuam sendo dois alunos.
+- **Mudança de turma na BD**: se o aluno já está ativo numa turma e a BD passa a indicar outra, a matrícula antiga é
+  encerrada como *remanejada* (nada é apagado) e a nova é aberta. Aparece no relatório como `REMANEJADO`.
+- **Dia, horário e professor** vindos da BD só preenchem o que estiver vazio na turma; quem manda nesses dados é o
+  título do bloco na planilha de turmas.
+- **Versão 0.5.0 → 0.5.1**: quem importou a BD com a 0.5.0 deve publicar a 0.5.1 e **repetir** Simular e Gravar. A
+  0.5.0 podia unir duas linhas pelo e-mail sem conferir nome nem nascimento e deixava de matricular quando as linhas
+  unidas indicavam turmas diferentes. A repetição separa os alunos unidos indevidamente e acerta as matrículas.
 - **Limite de envio**: se o PDF for maior que o limite do servidor, a tela diz qual é o limite
   (cPanel → MultiPHP INI Editor → `upload_max_filesize` e `post_max_size`). O arquivo de 2027 tem 1,5 MB.
 - **PDF não reconhecido** (digitalizado ou protegido): use a opção "cole o texto" na mesma tela.

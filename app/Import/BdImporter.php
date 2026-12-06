@@ -63,19 +63,10 @@ final class BdImporter
             $offset = max(1, (int) ($cursor['offset'] ?? 1));
         }
 
-        // Duplicidades na planilha inteira (por CPF válido; sem CPF, por nome + nascimento). A última linha vence.
+        // Linhas da planilha que são o MESMO aluno são resolvidas antes de qualquer gravação (a simulação mostra exatamente
+        // o que a gravação fará): vale a linha mais abaixo; as anteriores viram itens DUPLICADO_* do relatório.
         $get = static fn(array $r, string $f): ?string => isset($map[$f]) ? FieldParser::clean($r[$map[$f]] ?? null) : null;
-        $lastByKey = [];
-        $keyOfRow = [];
-        for ($i = 1; $i <= $total; $i++) {
-            $name = $get($rows[$i], 'full_name');
-            if ($name === null) { continue; }
-            $cpf = FieldParser::cpf($get($rows[$i], 'cpf'));
-            $birth = FieldParser::date($get($rows[$i], 'birth_date'));
-            $key = $cpf['valid'] ? 'cpf:' . $cpf['digits'] : 'nome:' . Validator::normalizeName($name) . '|' . (is_string($birth) ? $birth : '');
-            $keyOfRow[$i] = $key;
-            $lastByKey[$key] = $i;
-        }
+        $dup = self::sameStudentRows($rows, $map, $total);
 
         Database::setActor($actorId, $write ? 'CARGA_INICIAL_PLANILHA' : 'APP');
         $processed = 0;
@@ -94,17 +85,34 @@ final class BdImporter
             $processed++;
             $run->count('lidas');
             $label = Masker::name($name);
-            if (($lastByKey[$keyOfRow[$i]] ?? $i) !== $i) {
-                $run->finding(ImportRun::AVISO, str_starts_with($keyOfRow[$i], 'cpf:') ? 'DUPLICADO_CPF' : 'DUPLICADO_NOME',
-                    "Linha {$rowNum} ({$label}) repete o mesmo aluno da linha " . ($lastByKey[$keyOfRow[$i]] + 1) . '. Vale a linha mais abaixo; esta foi ignorada.', null, $rowNum, $label);
+            if (isset($dup['winner'][$i])) {
+                $w = $dup['winner'][$i];
+                $why = ['CPF' => 'mesmo CPF', 'NOME' => 'mesmo nome, sem CPF nem data de nascimento que os diferencie', 'EMAIL' => 'mesmo e-mail e mesma data de nascimento'][$dup['reason'][$i]];
+                $msg = "Linha {$rowNum} ({$label}) é o mesmo aluno da linha " . ($w + 1) . " ({$why}). Vale a linha mais abaixo; esta foi ignorada.";
+                $mine = [FieldParser::grade($get($r, 'grade')), FieldParser::letter($get($r, 'letter'))];
+                $theirs = [FieldParser::grade($get($rows[$w], 'grade')), FieldParser::letter($get($rows[$w], 'letter'))];
+                if ($mine[0] !== null && $mine[1] !== null && $theirs[0] !== null && $theirs[1] !== null && $mine !== $theirs) {
+                    $msg .= " Atenção: esta linha indica a turma {$mine[0]}{$mine[1]} e a linha " . ($w + 1) . " indica {$theirs[0]}{$theirs[1]}.";
+                }
+                $used = array_keys(array_filter($dup['fill_from'][$w] ?? [], static fn(int $from): bool => $from === $i));
+                if ($used !== []) {
+                    $msg .= ' Aproveitado desta linha, por faltar na de baixo: ' . implode(', ', array_map(static fn(string $f): string => ['cpf' => 'CPF', 'school_email' => 'e-mail do aluno', 'birth_date' => 'data de nascimento'][$f], $used)) . '.';
+                }
+                $run->finding(ImportRun::AVISO, 'DUPLICADO_' . $dup['reason'][$i], $msg, null, $rowNum, $label);
                 $run->count('ignoradas');
                 continue;
             }
+            // campos de identificação que faltam na linha vencedora vêm da linha anterior do mesmo aluno
+            foreach ($dup['fill_from'][$i] ?? [] as $field => $from) {
+                $r = array_pad($r, $map[$field] + 1, '');
+                $r[$map[$field]] = (string) ($rows[$from][$map[$field]] ?? '');
+            }
+            $ambiguous = isset($dup['ambiguous'][$i]);
             try {
                 if ($write) {
-                    Database::transaction(fn() => $this->importRow($run, $r, $rowNum, $map, $year, $actorId, true, $label));
+                    Database::transaction(fn() => $this->importRow($run, $r, $rowNum, $map, $year, $actorId, true, $label, $ambiguous));
                 } else {
-                    $this->importRow($run, $r, $rowNum, $map, $year, $actorId, false, $label);
+                    $this->importRow($run, $r, $rowNum, $map, $year, $actorId, false, $label, $ambiguous);
                 }
             } catch (\Throwable $e) {
                 \App\Security\Logger::exception($e, 'Falha ao importar linha da BD');
@@ -121,8 +129,109 @@ final class BdImporter
         return ['done' => true, 'run_id' => $run->id, 'offset' => $total, 'total' => $total];
     }
 
+    /**
+     * Agrupa as linhas da aba que são o mesmo aluno. Regras, da mais forte para a mais fraca:
+     *   1. mesmo CPF válido;
+     *   2. mesmo nome, desde que entre as linhas com esse nome haja no máximo um CPF válido e uma data de nascimento
+     *      (com dois CPFs ou duas datas são homônimos: só se juntam as linhas da mesma data e sem CPF que as separe);
+     *   3. mesmo e-mail do aluno E mesma data de nascimento (irmãos que usam o mesmo e-mail não são unidos).
+     * Um grupo nunca reúne dois CPFs válidos diferentes.
+     * @param list<list<string>> $rows  @param array<string,int> $map
+     * @return array{winner:array<int,int>,reason:array<int,string>,fill_from:array<int,array<string,int>>,ambiguous:array<int,bool>}
+     */
+    public static function sameStudentRows(array $rows, array $map, int $total): array
+    {
+        $get = static fn(array $r, string $f): ?string => isset($map[$f]) ? FieldParser::clean($r[$map[$f]] ?? null) : null;
+        $info = [];
+        for ($i = 1; $i <= $total; $i++) {
+            $name = $get($rows[$i], 'full_name');
+            if ($name === null) { continue; }
+            $cpf = FieldParser::cpf($get($rows[$i], 'cpf'));
+            $email = FieldParser::email($get($rows[$i], 'school_email'));
+            $birth = FieldParser::date($get($rows[$i], 'birth_date'));
+            $info[$i] = ['cpf' => $cpf['valid'] ? $cpf['digits'] : null, 'email' => $email['valid'] ? $email['value'] : null,
+                         'name' => Validator::normalizeName($name), 'birth' => is_string($birth) ? $birth : null];
+        }
+        $parent = [];
+        $groupCpf = [];
+        foreach ($info as $i => $x) { $parent[$i] = $i; $groupCpf[$i] = $x['cpf']; }
+        $find = static function (int $x) use (&$parent): int {
+            while ($parent[$x] !== $x) { $parent[$x] = $parent[$parent[$x]]; $x = $parent[$x]; }
+            return $x;
+        };
+        $union = static function (int $a, int $b) use (&$parent, &$groupCpf, $find): void {
+            $ra = $find($a);
+            $rb = $find($b);
+            if ($ra === $rb || ($groupCpf[$ra] !== null && $groupCpf[$rb] !== null && $groupCpf[$ra] !== $groupCpf[$rb])) {
+                return;     // já unidos, ou a união juntaria dois CPFs diferentes
+            }
+            [$lo, $hi] = [min($ra, $rb), max($ra, $rb)];
+            $parent[$hi] = $lo;
+            $groupCpf[$lo] ??= $groupCpf[$hi];
+        };
+        $unionAll = static function (array $list) use ($union): void {
+            for ($k = 1, $n = count($list); $k < $n; $k++) { $union($list[0], $list[$k]); }
+        };
+        $byCpf = [];
+        $byName = [];
+        $byEmail = [];
+        foreach ($info as $i => $x) {
+            if ($x['cpf'] !== null) { $byCpf[$x['cpf']][] = $i; }
+            $byName[$x['name']][] = $i;
+            if ($x['email'] !== null) { $byEmail[$x['email']][] = $i; }
+        }
+        array_map($unionAll, $byCpf);
+        foreach ($byName as $list) {
+            if (count($list) < 2) { continue; }
+            $births = array_values(array_unique(array_filter(array_map(static fn(int $i) => $info[$i]['birth'], $list))));
+            $buckets = [];
+            foreach ($list as $i) {
+                $buckets[$info[$i]['birth'] ?? (count($births) <= 1 ? ($births[0] ?? '') : '?')][] = $i;
+            }
+            foreach ($buckets as $key => $members) {
+                $cpfs = array_unique(array_filter(array_map(static fn(int $i) => $info[$i]['cpf'], $members)));
+                $unionAll(($key !== '?' && count($cpfs) <= 1) ? $members : array_values(array_filter($members, static fn(int $i) => $info[$i]['cpf'] === null)));
+            }
+        }
+        foreach ($byEmail as $list) {
+            if (count($list) < 2) { continue; }
+            $buckets = [];
+            foreach ($list as $i) {
+                if ($info[$i]['birth'] !== null) { $buckets[$info[$i]['birth']][] = $i; }
+            }
+            foreach ($buckets as $members) {
+                if (count(array_unique(array_filter(array_map(static fn(int $i) => $info[$i]['cpf'], $members)))) <= 1) { $unionAll($members); }
+            }
+        }
+        $groups = [];
+        foreach (array_keys($info) as $i) { $groups[$find($i)][] = $i; }
+        $out = ['winner' => [], 'reason' => [], 'fill_from' => [], 'ambiguous' => []];
+        foreach ($groups as $members) {
+            $w = max($members);
+            foreach ($members as $m) {
+                if ($m === $w) { continue; }
+                $out['winner'][$m] = $w;
+                $out['reason'][$m] = ($info[$m]['cpf'] !== null && $info[$m]['cpf'] === $info[$w]['cpf']) ? 'CPF' : ($info[$m]['name'] === $info[$w]['name'] ? 'NOME' : 'EMAIL');
+            }
+            foreach (['cpf' => 'cpf', 'email' => 'school_email', 'birth' => 'birth_date'] as $k => $field) {
+                if ($info[$w][$k] !== null) { continue; }
+                foreach (array_reverse($members) as $m) {
+                    if ($info[$m][$k] !== null) { $out['fill_from'][$w][$field] = $m; break; }
+                }
+            }
+        }
+        // nome que continua em mais de um grupo = homônimos na própria planilha
+        foreach ($byName as $list) {
+            $roots = array_unique(array_map($find, $list));
+            if (count($roots) > 1) {
+                foreach ($list as $i) { $out['ambiguous'][$i] = true; }
+            }
+        }
+        return $out;
+    }
+
     /** @param list<string> $r  @param array<string,int> $map */
-    private function importRow(ImportRun $run, array $r, int $rowNum, array $map, int $year, int $actorId, bool $write, string $label): void
+    private function importRow(ImportRun $run, array $r, int $rowNum, array $map, int $year, int $actorId, bool $write, string $label, bool $ambiguousName = false): void
     {
         $g = static fn(string $f): ?string => isset($map[$f]) ? FieldParser::clean($r[$map[$f]] ?? null) : null;
         $warn = static function (string $code, string $msg) use ($run, $rowNum, $label): void {
@@ -151,30 +260,37 @@ final class BdImporter
             $birth = null;
         }
 
+        // Quem já está no sistema é o mesmo aluno desta linha? Um candidato só serve se nada o contradisser:
+        // não pode ter outro CPF válido (o desta linha, se válido, já não achou ninguém) nem outra data de nascimento.
+        $nameNorm = Validator::normalizeName($name);
+        $compatible = static function (array $s) use ($cpf, $birth): bool {
+            $known = StudentRepository::decryptFields($s, ['birth_date'])['birth_date'];
+            return !($cpf['valid'] && $s['cpf_bidx'] !== null) && ($known === null || $birth === null || $known === $birth);
+        };
         $existing = null;
-        $method = 'NOME';
         if ($cpf['valid']) {
             $existing = StudentRepository::findByCpf((string) $cpf['digits']);
-            $method = 'CPF';
         }
-        if ($existing === null && $email['value'] !== null) {
-            $existing = StudentRepository::findBySchoolEmail($email['value']);
-            if ($existing !== null) { $method = 'EMAIL'; }
+        if ($existing === null && $email['value'] !== null && ($cand = StudentRepository::findBySchoolEmail($email['value'])) !== null && $compatible($cand)) {
+            // o e-mail sozinho não basta (irmãos podem usar o mesmo): exige também o mesmo nome ou a mesma data de nascimento
+            $known = StudentRepository::decryptFields($cand, ['birth_date'])['birth_date'];
+            if ($cand['full_name_norm'] === $nameNorm || ($known !== null && $known === $birth)) {
+                $existing = $cand;
+            }
         }
         if ($existing === null) {
-            // sem CPF/e-mail conhecidos: só casa pelo nome se for único e a data de nascimento não contradisser
-            $same = StudentRepository::findByNameNorm(Validator::normalizeName($name));
-            if (count($same) === 1) {
-                $known = StudentRepository::decryptFields($same[0], ['birth_date', 'cpf']);
-                $birthOk = $known['birth_date'] === null || $birth === null || $known['birth_date'] === $birth;
-                $cpfOk = $known['cpf'] === null || !$cpf['valid'] || $known['cpf'] === $cpf['digits'];
-                if ($birthOk && $cpfOk) {
-                    $existing = $same[0];
-                } else {
-                    $warn('HOMONIMO', 'Existe outro aluno com o mesmo nome e data de nascimento ou CPF diferentes. Tratado como aluno novo.');
-                }
-            } elseif (count($same) > 1) {
-                $warn('HOMONIMO', 'Há mais de um aluno com este nome no sistema e a linha não tem CPF válido para decidir. Tratado como aluno novo.');
+            $same = StudentRepository::findByNameNorm($nameNorm);
+            $fits = array_values(array_filter($same, $compatible));
+            $mine = array_values(array_filter($fits, static fn(array $s): bool => $s['source_row_key'] === 'BD#' . $rowNum));
+            if (count($fits) === 1 && !$ambiguousName) {
+                $existing = $fits[0];
+            } elseif (count($mine) === 1) {
+                $existing = $mine[0];       // homônimos: é o mesmo se a ficha nasceu desta mesma linha…
+            } elseif ($birth !== null && count($strong = array_values(array_filter($fits, static fn(array $s): bool => StudentRepository::decryptFields($s, ['birth_date'])['birth_date'] === $birth))) === 1) {
+                $existing = $strong[0];     // …ou se é o único com a mesma data de nascimento
+            } elseif ($same !== []) {
+                $warn('HOMONIMO', $fits === [] ? 'Existe outro aluno com o mesmo nome e data de nascimento ou CPF diferentes. Tratado como aluno novo.'
+                    : 'Há mais de um aluno com este nome e a linha não tem CPF válido para decidir. Tratado como aluno novo.');
             }
             if (!$cpf['valid'] && $email['value'] === null) {
                 $run->finding(ImportRun::INFO, 'SEM_CHAVE', "Linha {$rowNum} ({$label}): sem CPF válido nem e-mail do aluno; identificado só por nome" . ($birth ? ' e nascimento' : '') . '.', null, $rowNum, $label);
@@ -258,34 +374,53 @@ final class BdImporter
             $transferredOn, $withdrawalReason, $withdrawnOn, $g('reenrollment_status'), $g('reenrolled_date'), $g('reenrolled_time')], JSON_UNESCAPED_UNICODE));
         $data['row_hash'] = $rowHash;
 
-        if ($existing !== null && $existing['source_row_hash'] === $rowHash) {
-            $run->count('inalteradas');
-            return;
-        }
-        $run->count($existing === null ? 'criadas' : 'atualizadas');
+        $unchanged = $existing !== null && $existing['source_row_hash'] === $rowHash;
+        $run->count($unchanged ? 'inalteradas' : ($existing === null ? 'criadas' : 'atualizadas'));
+        $hasClass = $grade !== null && $letter !== null;
         if (!$write) {
+            // simulação: prevê a mudança de turma de quem já está matriculado em outra
+            if ($existing !== null && $hasClass && $enrollStatus === 'ATIVA' && ($active = EnrollmentRepository::active((int) $existing['id'], $year)) !== null) {
+                $target = ClassRepository::find($year, $grade, $letter);
+                if ($target === null || (int) $target['id'] !== (int) $active['class_id']) {
+                    $from = Database::value('SELECT code FROM classes WHERE id = :id', ['id' => $active['class_id']]);
+                    $run->finding(ImportRun::INFO, 'REMANEJADO', "Linha {$rowNum} ({$label}): está em {$from} e a BD indica {$grade}{$letter}. Ao gravar, a matrícula em {$from} será encerrada como remanejada e aberta em {$grade}{$letter}.", null, $rowNum, $label);
+                    $run->count('remanejadas');
+                }
+            }
             return;
         }
-        $saved = StudentRepository::save($existing, $data, $actorId);
-
-        if ($grade !== null && $letter !== null) {
-            [$start, $end] = FieldParser::timeRange($g('time_range'));
-            $class = ClassRepository::findOrCreate($year, $grade, $letter, ['weekday' => FieldParser::weekday($g('weekday')), 'starts_at' => $start, 'ends_at' => $end,
-                'period' => FieldParser::period($start), 'teacher_name' => $g('teacher') === null ? null : mb_substr((string) $g('teacher'), 0, 80)], $actorId);
-            if ($class['created']) { $run->count('turmas_criadas'); }
-            $res = EnrollmentRepository::ensure($saved['id'], $class['id'], $year, $enrollStatus, [
-                'exit_authorized' => $exit, 'previous_class_label' => $previousClass === null ? null : mb_substr($previousClass, 0, 40),
-                'transfer_reason' => $transferReason === null ? null : mb_substr($transferReason, 0, 300), 'transferred_on' => $transferredOn,
-                'withdrawal_reason' => $withdrawalReason === null ? null : mb_substr($withdrawalReason, 0, 300), 'withdrawn_on' => $withdrawnOn,
-                'reenrollment_status' => $g('reenrollment_status') === null ? null : mb_substr((string) $g('reenrollment_status'), 0, 60),
-                'reenrolled_at' => FieldParser::dateTime($g('reenrolled_date'), $g('reenrolled_time')),
-            ], $actorId);
+        $studentId = $unchanged ? (int) $existing['id'] : StudentRepository::save($existing, $data, $actorId)['id'];
+        if (!$hasClass) {
+            return;
+        }
+        [$start, $end] = FieldParser::timeRange($g('time_range'));
+        // dia, horário e professor da BD só preenchem o que estiver vazio na turma (a planilha de turmas é quem manda nesses dados)
+        $class = ClassRepository::findOrCreate($year, $grade, $letter, ['weekday' => FieldParser::weekday($g('weekday')), 'starts_at' => $start, 'ends_at' => $end,
+            'period' => FieldParser::period($start), 'teacher_name' => $g('teacher') === null ? null : mb_substr((string) $g('teacher'), 0, 80)], $actorId, true);
+        if ($class['created']) { $run->count('turmas_criadas'); }
+        $attrs = [
+            'exit_authorized' => $exit, 'previous_class_label' => $previousClass === null ? null : mb_substr($previousClass, 0, 40),
+            'transfer_reason' => $transferReason === null ? null : mb_substr($transferReason, 0, 300), 'transferred_on' => $transferredOn,
+            'withdrawal_reason' => $withdrawalReason === null ? null : mb_substr($withdrawalReason, 0, 300), 'withdrawn_on' => $withdrawnOn,
+            'reenrollment_status' => $g('reenrollment_status') === null ? null : mb_substr((string) $g('reenrollment_status'), 0, 60),
+            'reenrolled_at' => FieldParser::dateTime($g('reenrolled_date'), $g('reenrolled_time')),
+        ];
+        $res = EnrollmentRepository::ensure($studentId, $class['id'], $year, $enrollStatus, $attrs, $actorId);
+        if ($res['action'] === 'conflict') {
+            // o aluno está ativo em outra turma e a BD indica esta: remanejamento (nada é apagado; a matrícula antiga fica no histórico)
+            $old = Database::row('SELECT e.*, c.code FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.id = :id', ['id' => $res['id']]);
+            Database::updateVersioned('enrollments', (int) $old['id'], (int) $old['version'], ['status' => 'REMANEJADA', 'ended_on' => $transferredOn ?? date('Y-m-d'), 'updated_by' => $actorId]);
+            \App\Security\AuditLog::log('EDITAR', 'enrollments', (int) $old['id'], "Matrícula em {$old['code']} encerrada como remanejada (a BD indica {$grade}{$letter})", ['status' => ['de' => 'ATIVA', 'para' => 'REMANEJADA']]);
+            $res = EnrollmentRepository::ensure($studentId, $class['id'], $year, $enrollStatus, $attrs + ['previous_class_label' => mb_substr((string) $old['code'], 0, 40)], $actorId);
             if ($res['action'] === 'conflict') {
-                $other = Database::value('SELECT code FROM classes WHERE id = :id', ['id' => $res['conflict_class_id']]);
-                $run->finding(ImportRun::ERRO, 'ALUNO_EM_DUAS_TURMAS', "Linha {$rowNum} ({$label}): o aluno já tem matrícula ativa em {$other} neste ano; a matrícula em {$grade}{$letter} não foi criada.", null, $rowNum, $label);
-            } elseif ($res['action'] === 'created') {
-                $run->count('matriculas_criadas');
+                throw new \RuntimeException('não foi possível mudar a matrícula de turma');
             }
+            Database::insert('class_transfers', ['student_id' => $studentId, 'from_enrollment_id' => (int) $old['id'], 'to_enrollment_id' => (int) $res['id'], 'from_class_id' => (int) $old['class_id'],
+                'to_class_id' => $class['id'], 'school_year' => $year, 'transferred_by' => $actorId, 'reason' => mb_substr($transferReason ?? 'Importação da BD: a planilha indica outra turma', 0, 500), 'created_by' => $actorId]);
+            $run->finding(ImportRun::INFO, 'REMANEJADO', "Linha {$rowNum} ({$label}): estava em {$old['code']} e a BD indica {$grade}{$letter}. A matrícula em {$old['code']} foi encerrada como remanejada e aberta em {$grade}{$letter}.", null, $rowNum, $label);
+            $run->count('remanejadas');
+        } elseif ($res['action'] === 'created') {
+            $run->count('matriculas_criadas');
         }
     }
 }

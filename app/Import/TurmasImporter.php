@@ -90,7 +90,8 @@ final class TurmasImporter
         $meta = SheetsClient::metadata((string) $sheet['spreadsheet_id'], $deadline);
         $tabs = array_values(array_filter($meta['tabs'], static fn(array $t): bool => (bool) preg_match('/^\s*[1-9]\s*[º°o]?\s*ANO\b/iu', $t['title'])));
         if ($tabs === []) {
-            throw new ImportException('Não encontrei abas de ano (ex.: "6º ANO 2027") nesta planilha.');
+            throw new ImportException('A planilha "' . $sheet['name'] . '" não tem abas de lista de turma (abas chamadas "1º ANO …" até "9º ANO …"). Este item serve para a planilha de TURMAS. '
+                . 'As fichas dos alunos (aba BD) entram pelo item 2, que já cria as turmas e as matrículas do ano letivo informado.');
         }
         $ranges = array_map(static fn(array $t): string => SheetsClient::range($t['title'], 'A1:J600'), $tabs);
         $data = SheetsClient::batchGet((string) $sheet['spreadsheet_id'], $ranges, $deadline);

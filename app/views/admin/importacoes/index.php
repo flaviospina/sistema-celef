@@ -5,6 +5,14 @@
     <div class="col-6 col-md-3"><div class="card h-100"><div class="card-body py-2"><div class="small text-muted"><?= $e($t) ?></div><div class="h4 mb-0"><?= $e($v) ?></div></div></div></div>
   <?php endforeach; ?>
 </div>
+<?php if ($porAno !== []): ?>
+<div class="table-responsive mb-3"><table class="table table-sm align-middle mb-1">
+  <thead><tr><th>Ano letivo</th><th class="text-end">Turmas</th><th class="text-end">Matrículas ativas</th><th class="text-end">Desistentes</th><th class="text-end">Remanejadas</th><th class="text-end">Transferidas</th></tr></thead>
+  <tbody><?php foreach ($porAno as $a): ?><tr><td><?= $e($a['school_year']) ?></td><td class="text-end"><?= $e($a['turmas']) ?></td><td class="text-end fw-semibold"><?= $e((int) $a['ativas']) ?></td>
+    <td class="text-end"><?= $e((int) $a['desistentes']) ?></td><td class="text-end"><?= $e((int) $a['remanejadas']) ?></td><td class="text-end"><?= $e((int) $a['transferidas']) ?></td></tr><?php endforeach; ?></tbody>
+</table></div>
+<p class="small text-muted">O que já está carregado no sistema, por ano letivo<?= $semTurma > 0 ? '. Alunos sem matrícula em nenhuma turma: ' . $e($semTurma) : '' ?>. As telas de Alunos e Turmas chegam na Fase 6.</p>
+<?php endif; ?>
 <?php if ($pendentesVinculo > 0): ?><div class="alert alert-warning py-2 small">Há <strong><?= $e($pendentesVinculo) ?></strong> matrícula(s) ligada(s) à ficha do aluno só pelo nome, aguardando confirmação. <a href="<?= $e($baseUrl) ?>/admin/importacoes/vinculos">Conferir vínculos</a></div><?php endif; ?>
 <?php if (!$conectada): ?><div class="alert alert-warning py-2 small">A conta técnica Google não está conectada: as importações de planilha (itens 2 e 3) não funcionam até conectar em <a href="<?= $e($baseUrl) ?>/admin/conta-tecnica">Conta técnica</a>. O sorteio (item 1) não depende disso.</div><?php endif; ?>
 

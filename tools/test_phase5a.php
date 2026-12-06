@@ -358,6 +358,65 @@ $conf = Database::row('SELECT link_confirmed_at, link_confirmed_by FROM enrollme
 ok($b->has('1 vínculo(s) confirmado(s)') && $conf['link_confirmed_at'] !== null && (int) $conf['link_confirmed_by'] === 1 && $count("SELECT COUNT(*) FROM enrollments WHERE link_method = 'NOME' AND link_confirmed_at IS NULL") === 1, 'vínculo confirmado fica com data e autor; o outro continua pendente');
 
 // ---------------------------------------------------------------------------------------------------------------
+echo "== Aba BD: mesmo aluno em duas linhas, irmãos, homônimos e mudança de turma\n";
+$cLia = test_cpf('121212121'); $cRui = test_cpf('131313131'); $cSara = test_cpf('141414141');
+$s = $getSheet($CARO);
+$base = count($s['tabs'][0]['values']);                                      // nº da linha (na planilha) da primeira linha nova = $base + 1
+array_push($s['tabs'][0]['values'],
+    // mesma aluna em duas linhas: a de cima tem CPF e e-mail (turma 6A); a de baixo, só o nome (turma 6B)
+    $bdRow(['full_name' => 'Lia Prado Sales', 'cpf' => $cLia, 'school_email' => 'lia.sales@scseduca.com.br', 'birth_date' => '02/02/2014', 'grade' => '6', 'letter' => 'A']),
+    $bdRow(['full_name' => 'LIA PRADO SALES', 'grade' => '6', 'letter' => 'B', 'g1_phone' => '(11) 96666-0000']),
+    // irmãos que usam o mesmo e-mail: são dois alunos
+    $bdRow(['full_name' => 'Rui Teles', 'cpf' => $cRui, 'school_email' => 'familia.teles@scseduca.com.br', 'birth_date' => '03/03/2013', 'grade' => '7', 'letter' => 'B']),
+    $bdRow(['full_name' => 'Sara Teles', 'cpf' => $cSara, 'school_email' => 'familia.teles@scseduca.com.br', 'birth_date' => '04/04/2015', 'grade' => '6', 'letter' => 'A']),
+    // homônimos sem CPF: duas datas de nascimento diferentes e um sem data
+    $bdRow(['full_name' => 'Teo Lima Braga', 'birth_date' => '05/05/2012', 'grade' => '8', 'letter' => 'C']),
+    $bdRow(['full_name' => 'Teo Lima Braga', 'birth_date' => '06/06/2013', 'grade' => '8', 'letter' => 'D']),
+    $bdRow(['full_name' => 'Teo Lima Braga', 'grade' => '7', 'letter' => 'B']));
+// Bruno muda do 6A para o 6B na planilha, com os campos de transferência preenchidos
+$s['tabs'][0]['values'][2][$layout['map']['letter']] = 'B';
+$s['tabs'][0]['values'][2][$layout['map']['previous_class']] = '6A';
+$s['tabs'][0]['values'][2][$layout['map']['transfer_reason']] = 'Pedido da família';
+$s['tabs'][0]['values'][2][$layout['map']['transferred_on']] = '10/03/2027';
+$putSheet($CARO, $s);
+$groups = BdImporter::sameStudentRows($s['tabs'][0]['values'], $layout['map'], count($s['tabs'][0]['values']) - 1);
+ok(($groups['winner'][$base] ?? null) === $base + 1 && $groups['reason'][$base] === 'NOME' && $groups['fill_from'][$base + 1] === ['cpf' => $base, 'school_email' => $base, 'birth_date' => $base]
+    && !isset($groups['winner'][$base + 2], $groups['winner'][$base + 3], $groups['winner'][$base + 4], $groups['winner'][$base + 5], $groups['winner'][$base + 6]) && isset($groups['ambiguous'][$base + 6]),
+    'agrupamento: Lia (2 linhas) é uma aluna só e herda CPF, e-mail e nascimento; irmãos e homônimos ficam separados');
+$before = $count('SELECT COUNT(*) FROM students');
+$b->get('/admin/importacoes');
+$b->post('/admin/importacoes/bd', ['sheet_id' => $idCaro, 'tab' => 'BD', 'school_year' => '2027', 'modo' => 'simular']);
+$sm = $lastRun('BD'); $smF = $findings((int) $sm['id']); $smC = json_decode((string) $sm['summary_json'], true)['contagens'];
+$b->get('/admin/importacoes');
+$b->post('/admin/importacoes/bd', ['sheet_id' => $idCaro, 'tab' => 'BD', 'school_year' => '2027', 'modo' => 'gravar', 'confirmo' => '1']);
+$wr = $lastRun('BD'); $wrF = $findings((int) $wr['id']); $wrC = json_decode((string) $wr['summary_json'], true)['contagens'];
+ok((int) $sm['rows_created'] === 6 && (int) $wr['rows_created'] === 6 && $sm['rows_updated'] === $wr['rows_updated'] && (int) $wr['errors'] === 0 && ($smC['remanejadas'] ?? 0) === 1 && ($wrC['remanejadas'] ?? 0) === 1
+    && $count('SELECT COUNT(*) FROM students') === $before + 6, 'a simulação previu exatamente o que a gravação fez: 6 fichas novas, mesma quantidade de atualizadas, 1 mudança de turma, nenhum erro', json_encode([$smC, $wrC]));
+$lia = Database::rows("SELECT * FROM students WHERE full_name_norm = 'LIA PRADO SALES'");
+$liaE = Database::rows('SELECT c.letter, e.status FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = :s', ['s' => $lia[0]['id'] ?? 0]);
+$dupMsg = (string) Database::value("SELECT message FROM sync_findings WHERE sync_run_id = :r AND code = 'DUPLICADO_NOME'", ['r' => $wr['id']]);
+ok(count($lia) === 1 && $lia[0]['cpf_bidx'] === Crypto::blindIndex($cLia) && $lia[0]['school_email'] === 'lia.sales@scseduca.com.br' && Crypto::decrypt($lia[0]['guardian_phone_enc'], 'students.guardian_phone') === '(11) 96666-0000'
+    && count($liaE) === 1 && $liaE[0]['letter'] === 'B', 'Lia: uma ficha só, com os dados da linha de baixo, o CPF e o e-mail aproveitados da de cima, matriculada no 6B');
+ok(str_contains($dupMsg, 'é o mesmo aluno da linha ' . ($base + 2)) && str_contains($dupMsg, 'indica a turma 6A') && str_contains($dupMsg, 'Aproveitado desta linha') && str_contains($dupMsg, 'CPF') && !str_contains($dupMsg, $cLia), 'o relatório explica a união, avisa que as turmas divergem e diz o que foi aproveitado');
+$rui = Database::row("SELECT * FROM students WHERE full_name = 'Rui Teles'"); $sara = Database::row("SELECT * FROM students WHERE full_name = 'Sara Teles'");
+ok($rui !== null && $sara !== null && $rui['id'] !== $sara['id'] && $rui['school_email'] === 'familia.teles@scseduca.com.br' && $sara['school_email'] === null && $sara['cpf_bidx'] === Crypto::blindIndex($cSara) && ($wrF['EMAIL_DUPLICADO'] ?? 0) === 1,
+    'irmãos com o mesmo e-mail continuam sendo dois alunos; o e-mail fica só no primeiro e o relatório avisa');
+ok($count("SELECT COUNT(*) FROM students WHERE full_name_norm = 'TEO LIMA BRAGA'") === 3 && ($wrF['HOMONIMO'] ?? 0) >= 1, 'três homônimos sem CPF viram três fichas, com aviso');
+$brE = Database::rows('SELECT c.letter, e.status, e.ended_on, e.previous_class_label, e.transfer_reason FROM enrollments e JOIN classes c ON c.id = e.class_id WHERE e.student_id = :s ORDER BY e.id', ['s' => $bruno['id']]);
+$ct = Database::row('SELECT * FROM class_transfers WHERE student_id = :s', ['s' => $bruno['id']]);
+ok(count($brE) === 2 && $brE[0]['letter'] === 'A' && $brE[0]['status'] === 'REMANEJADA' && $brE[0]['ended_on'] === '2027-03-10' && $brE[1]['letter'] === 'B' && $brE[1]['status'] === 'ATIVA' && $brE[1]['transfer_reason'] === 'Pedido da família'
+    && $ct !== null && $ct['reason'] === 'Pedido da família' && (int) $ct['transferred_by'] === 1 && ($smF['REMANEJADO'] ?? 0) === 1, 'mudança de turma na BD vira remanejamento: matrícula antiga encerrada (não apagada), nova aberta, registro em class_transfers');
+$b->get('/admin/importacoes');
+$b->post('/admin/importacoes/bd', ['sheet_id' => $idCaro, 'tab' => 'BD', 'school_year' => '2027', 'modo' => 'gravar', 'confirmo' => '1']);
+$again = $lastRun('BD'); $agC = json_decode((string) $again['summary_json'], true)['contagens'];
+ok((int) $again['rows_created'] === 0 && (int) $again['rows_updated'] === 0 && (int) $again['errors'] === 0 && ($agC['remanejadas'] ?? 0) === 0 && $count('SELECT COUNT(*) FROM students') === $before + 6
+    && $count('SELECT COUNT(*) FROM class_transfers') === 1, 'repetir depois disso não cria, não altera e não remaneja de novo (homônimos e linhas unidas ficam estáveis)', json_encode($agC));
+$b->get('/admin/importacoes');
+ok($b->has('Matrículas ativas') && $b->has('Remanejadas') && $b->has('por ano letivo'), 'a central mostra o que está carregado por ano letivo');
+$b->post('/admin/importacoes/turmas', ['sheet_id' => $idCaro, 'modo' => 'simular']);
+ok($b->has('não tem abas de lista de turma') && $b->has('entram pelo item 2'), 'usar o item 3 com a planilha da BD explica o engano em vez de citar um ano de exemplo');
+
+// ---------------------------------------------------------------------------------------------------------------
 echo "== Permissões e auditoria\n";
 Database::setActor(1, 'APP');
 $roleProf = (int) Database::value("SELECT id FROM roles WHERE code = 'PROFESSOR'");

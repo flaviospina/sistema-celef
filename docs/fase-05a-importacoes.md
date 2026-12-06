@@ -18,7 +18,7 @@ atualizadas a partir do sistema.
 
 | Roteiro | Resultado |
 |---|---|
-| `tools/test_phase5a.php` | 83 verificações |
+| `tools/test_phase5a.php` | 93 verificações |
 | `tools/test_phase5a_browser.js` (Chromium real) | 7 verificações |
 | Regressão `test_sql.sh` / `test_phase2.php` / `test_phase3.php` / `test_phase4.php` | 65 / 42 / 56 / 56 |
 | Migração `002_fase5a.sql` sobre um banco da Fase 4 (aplicada 2×) | mesmas colunas de uma instalação nova |
@@ -62,3 +62,27 @@ atualizadas a partir do sistema.
 
 1. As 252 linhas do PDF de 2027 **sem número de classificação** fazem parte do cadastro reserva?
 2. As turmas que estão hoje na `BD` são do ano letivo **2026 ou 2027**? (A coluna `Ano Letivo` da BD guarda o ano escolar.)
+
+## Revisão 0.5.1 (06/12/2026), depois da primeira carga real
+
+A primeira gravação da `BD` no servidor mostrou números diferentes da simulação: a simulação previa 1.158 fichas novas e
+nenhum erro; a gravação criou 1.135, atualizou 23 e registrou 13 erros. Causa: a 0.5.0 só percebia que duas linhas eram
+o mesmo aluno **durante** a gravação, ao encontrar no banco a ficha criada pela linha anterior. A simulação, que não
+grava, não via isso. Dois defeitos saíam daí:
+
+1. **União pelo e-mail sem conferência.** Uma linha cujo e-mail do aluno já existia era tratada como o mesmo aluno, mesmo
+   com outro CPF e outro nome (irmãos com o mesmo e-mail: a ficha de um era sobrescrita pela do outro).
+2. **Matrícula recusada.** Quando as duas linhas indicavam turmas diferentes, a segunda matrícula era recusada com
+   `ALUNO_EM_DUAS_TURMAS` e o aluno ficava na turma da linha de cima.
+
+O que mudou:
+
+- As linhas do mesmo aluno são agrupadas **antes** de qualquer gravação (`BdImporter::sameStudentRows`), com regras
+  explícitas e nunca reunindo dois CPFs válidos diferentes. Simulação e gravação passam a dar os mesmos números.
+- O e-mail só identifica o aluno junto com o mesmo nome ou o mesmo nascimento.
+- Homônimos sem CPF são reconhecidos, nas reimportações, pela data de nascimento ou pela linha de origem, e não geram
+  ficha nova a cada execução.
+- A matrícula é conferida mesmo quando a ficha não mudou, e turma diferente vira remanejamento (com registro em
+  `class_transfers`).
+- Repetir a importação com a 0.5.1 corrige uma base carregada com a 0.5.0 (verificado reproduzindo o cenário: carga com
+  o importador antigo, depois com o novo). Fica no histórico o remanejamento da turma em que o aluno estava por engano.
