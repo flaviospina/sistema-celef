@@ -86,3 +86,18 @@ O que mudou:
   `class_transfers`).
 - Repetir a importação com a 0.5.1 corrige uma base carregada com a 0.5.0 (verificado reproduzindo o cenário: carga com
   o importador antigo, depois com o novo). Fica no histórico o remanejamento da turma em que o aluno estava por engano.
+
+## Revisão 0.5.2 (06/12/2026): publicação parcial de `public/`
+
+Sintoma no servidor: simulação parada em "500 de 1159 linhas processadas", barra vazia e "continua sozinho em
+instantes…" sem avançar. A importação estava correta (as 500 linhas tinham sido processadas); o que faltava era o
+`public/assets/js/app.js` desta fase — no servidor estava o da Fase 4, sem o envio automático da próxima parte.
+
+- `App\Assets` + `app/asset-manifest.php` (gerado por `php tools/gen_assets.php`): impressão digital dos estáticos
+  próprios. A área administrativa mostra um aviso quando o que está em `public/` não é o desta versão, e o `/status`
+  ganhou o item "Arquivos de public/assets desta versão". A comparação ignora fim de linha (FTP em modo texto).
+- O `?v=` dos estáticos leva a versão e a data de modificação do arquivo: ao publicar o arquivo novo o endereço muda
+  e o navegador não reaproveita a cópia antiga (validade de 7 dias no `.htaccess`).
+- A barra de andamento virou `<progress>` nativo (sem JavaScript, sem estilo inline) e o texto ao lado do botão
+  **Continuar** explica o que fazer se a tela não avançar.
+- Ao alterar `app.js` ou `app.css`: rodar `php tools/gen_assets.php` (o teste da fase falha se esquecer).

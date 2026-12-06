@@ -26,6 +26,11 @@ ob_start(); ?>
     </nav>
   </aside>
   <section class="col-lg-9 col-xl-10">
+    <?php $desatualizados = \App\Assets::outdated(); if ($desatualizados !== []): ?>
+      <div class="alert alert-danger"><strong>A pasta <code>public/</code> do servidor não é a desta versão (<?= $e(APP_VERSION) ?>).</strong>
+        Arquivo(s) antigo(s) ou ausente(s): <code><?= $e(implode(', ', $desatualizados)) ?></code>. Enquanto isso, partes das telas podem não funcionar
+        (por exemplo, a importação em partes não continua sozinha). Publique de novo a pasta <code>public/assets</code> desta versão e recarregue a página.</div>
+    <?php endif; ?>
     <?php if (!empty($erros)): ?>
       <div class="alert alert-danger"><strong>Corrija os campos:</strong><ul class="mb-0"><?php foreach ($erros as $m): ?><li><?= $e($m) ?></li><?php endforeach; ?></ul></div>
     <?php endif; ?>

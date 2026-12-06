@@ -303,8 +303,10 @@ cPanel → Cron Jobs, a cada 5 minutos:
 
 1. **phpMyAdmin** → banco do CELEF → **Importar** `sql/migrations/002_fase5a.sql`.
 2. Em seguida, **Importar** de novo `sql/triggers.sql` (os triggers precisam conhecer as colunas novas). Nesta ordem.
-3. **Gerenciador de Arquivos**: substitua as pastas `app/` e `public/` pelas desta versão. **Não toque** em `.env` nem em `storage/`.
-4. Abra `/status`: deve mostrar a versão **0.5.1** e tudo em verde.
+3. **Gerenciador de Arquivos**: substitua as pastas `app/` **e** `public/` pelas desta versão — as duas, sempre juntas.
+   **Não toque** em `.env` nem em `storage/`.
+4. Abra `/status`: deve mostrar a versão **0.5.2** e tudo em verde. Se só `app/` for publicada, o `/status` acusa
+   problema e a área administrativa mostra um aviso vermelho dizendo qual arquivo de `public/` ficou antigo.
 5. Pré-requisito das importações de planilha: Fase 4 concluída (conta técnica conectada e as planilhas CARÔMETRO e
    TURMAS-2027 cadastradas em **Admin → Planilhas conectadas**, com o **ano letivo** preenchido na de turmas).
    O sorteio (PDF) não depende disso.
@@ -346,6 +348,10 @@ confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
 - **Versão 0.5.0 → 0.5.1**: quem importou a BD com a 0.5.0 deve publicar a 0.5.1 e **repetir** Simular e Gravar. A
   0.5.0 podia unir duas linhas pelo e-mail sem conferir nome nem nascimento e deixava de matricular quando as linhas
   unidas indicavam turmas diferentes. A repetição separa os alunos unidos indevidamente e acerta as matrículas.
+- **Versão 0.5.2**: a importação em partes parava em "500 de 1159" quando o `public/assets/js/app.js` do servidor era
+  o da fase anterior (pasta `public/` não atualizada). Agora a barra de andamento não depende de JavaScript, a tela
+  orienta a clicar em **Continuar** se não avançar sozinha, e o sistema avisa quando `public/` está desatualizada.
+  O endereço dos arquivos estáticos passou a levar a data do arquivo, então não é preciso limpar o cache do navegador.
 - **Limite de envio**: se o PDF for maior que o limite do servidor, a tela diz qual é o limite
   (cPanel → MultiPHP INI Editor → `upload_max_filesize` e `post_max_size`). O arquivo de 2027 tem 1,5 MB.
 - **PDF não reconhecido** (digitalizado ou protegido): use a opção "cole o texto" na mesma tela.

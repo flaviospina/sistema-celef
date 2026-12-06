@@ -38,6 +38,8 @@ final class View
             'flashes'   => $data['flashes'] ?? (session_status() === PHP_SESSION_ACTIVE ? SecureSession::pullFlash() : []),
         ];
         $e = static fn(mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+        // endereço de arquivo estático próprio, já escapado e com versão pela data do arquivo (ver App\Assets)
+        $asset = static fn(string $path): string => $e(\App\Assets::url((string) $data['baseUrl'], $path));
         extract($data, EXTR_SKIP);
         ob_start();
         try {

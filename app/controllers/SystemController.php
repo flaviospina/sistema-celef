@@ -123,6 +123,8 @@ final class SystemController extends Controller
         } catch (\Throwable $e) {
             $checks[] = ['item' => 'Banco de dados', 'ok' => false, 'info' => 'sem conexão: verifique DB_HOST, DB_NAME, DB_USER e DB_PASS no .env e se o usuário foi adicionado ao banco no cPanel'];
         }
+        $stale = \App\Assets::outdated();
+        $checks[] = ['item' => 'Arquivos de public/assets desta versão', 'ok' => $stale === [], 'info' => $stale === [] ? 'em dia (' . APP_VERSION . ')' : 'antigos ou ausentes: ' . implode(', ', $stale) . ' — publique de novo a pasta public/assets'];
         $host = strtolower(preg_replace('/:\d+$/', '', (string) ($_SERVER['HTTP_HOST'] ?? '')) ?? '');
         $base = (string) (Config::get('BASE_URL', '') ?? '');
         $baseHost = strtolower((string) (parse_url($base, PHP_URL_HOST) ?: ''));

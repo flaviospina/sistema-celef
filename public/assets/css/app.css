@@ -32,3 +32,6 @@ a.celef-modulo:hover { transform: translateY(-2px); box-shadow: 0 .4rem 1rem rgb
 .celef-admin-nav .list-group-item.active { background: var(--celef-primaria); border-color: var(--celef-primaria); }
 .celef-diff { font-size: .8rem; white-space: pre-wrap; word-break: break-word; max-height: 8rem; overflow: auto; }
 .celef-hash { font-family: ui-monospace, Menlo, monospace; font-size: .75rem; }
+
+/* barra de andamento nativa (não depende de JavaScript nem de estilo inline) */
+progress.celef-progress { height: 1rem; accent-color: var(--bs-primary, #0d6efd); }

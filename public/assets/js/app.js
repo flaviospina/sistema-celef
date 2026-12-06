@@ -68,7 +68,7 @@
   });
 })();
 
-// ---- Importações: confirmação por botão, envio automático da próxima parte e barra de progresso -------------
+// ---- Importações: confirmação por botão e envio automático da próxima parte ---------------------------------
 (function () {
   'use strict';
   document.querySelectorAll('button[data-confirm-button]').forEach(function (b) {
@@ -77,5 +77,4 @@
   document.querySelectorAll('form[data-auto-submit]').forEach(function (f) {
     window.setTimeout(function () { f.submit(); }, parseInt(f.getAttribute('data-auto-submit'), 10) || 1500);
   });
-  document.querySelectorAll('.celef-progress[data-pct]').forEach(function (bar) { bar.style.width = bar.getAttribute('data-pct') + '%'; });
 })();

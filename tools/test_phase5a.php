@@ -301,6 +301,7 @@ $paused = Database::row('SELECT status, cursor_json FROM sync_runs WHERE id = :i
 ok($part['done'] === false && $paused['status'] === 'RUNNING' && json_decode((string) $paused['cursor_json'], true)['offset'] === $part['offset'], 'importação em partes: para no fim do lote e guarda o ponto de retomada');
 $b->get('/admin/importacoes/execucoes/' . $part['run_id']);
 ok($b->has('Importação em partes') && $b->has('data-auto-submit'), 'tela mostra o andamento e continua sozinha');
+ok(preg_match('/<progress[^>]* value="([1-9]\d?)" max="100"/', $b->body) === 1 && !$b->has('data-pct') && $b->has('clique em <strong>Continuar</strong>'), 'barra de andamento nativa (sem JavaScript) e orientação para continuar à mão se a tela não avançar');
 $b->post('/admin/importacoes/execucoes/' . $part['run_id'] . '/continuar');
 $done = Database::row('SELECT * FROM sync_runs WHERE id = :i', ['i' => $part['run_id']]);
 ok($done['status'] === 'OK' && (int) $done['rows_read'] === 10 && $done['cursor_json'] === null, 'a continuação conclui a mesma execução somando as contagens (10 linhas lidas no total)');
@@ -434,6 +435,39 @@ $sec->login(['email' => 'sec.teste@scseduca.com.br', 'sub' => 'sub-sec', 'hd' =>
 $sec->get('/candidatos'); $s3 = $sec->status; $temForm = $sec->has('/situacao');
 $sec->get('/admin/importacoes'); $s4 = $sec->status;
 ok($s3 === 200 && $temForm && $s4 === 403, 'secretaria consulta e atualiza candidatos, mas não importa');
+// ---------------------------------------------------------------------------------------------------------------
+echo "== Arquivos de public/ (publicação parcial)\n";
+exec('php ' . escapeshellarg(APP_ROOT . '/tools/gen_assets.php') . ' --check', $gaOut, $gaCode);
+ok($gaCode === 0, 'app/asset-manifest.php confere com public/assets (rode php tools/gen_assets.php ao mudar app.js ou app.css)', implode(' ', $gaOut));
+ok(App\Assets::outdated() === [], 'instalação completa: nenhum arquivo de public/ apontado como antigo');
+$b->get('/admin/importacoes');
+ok(!$b->has('não é a desta versão') && preg_match('#assets/js/app\.js\?v=' . preg_quote(APP_VERSION, '#') . '\.[0-9a-z]+"#', $b->body, $mJs1) === 1, 'sem aviso quando public/ está em dia; o endereço do app.js leva a versão e a data do arquivo');
+$jsFile = APP_ROOT . '/public/assets/js/app.js';
+$jsNew = (string) file_get_contents($jsFile);
+try {
+    // cenário real: app/ publicada, public/ ainda com o app.js da fase anterior
+    file_put_contents($jsFile, substr($jsNew, 0, (int) strpos($jsNew, '// ---- Importações')));
+    touch($jsFile, time() - 86400 * 30);
+    clearstatcache();
+    ok(App\Assets::outdated() === ['public/assets/js/app.js'], 'app.js antigo em public/ é detectado');
+    $b->get('/admin/importacoes');
+    ok($b->has('não é a desta versão') && $b->has('public/assets/js/app.js'), 'área administrativa avisa que a pasta public/ não foi atualizada e diz qual arquivo');
+    $anonS = new Browser($BASE, $MOCK);
+    $anonS->get('/status');
+    ok($anonS->status === 503, '/status acusa problema enquanto public/ estiver desatualizada');
+    preg_match('#assets/js/app\.js\?v=[^"]+"#', $b->body, $mJs2);
+    // publicado por FTP em modo texto (CRLF): é o mesmo arquivo, não pode gerar aviso
+    file_put_contents($jsFile, str_replace("\n", "\r\n", $jsNew));
+    clearstatcache();
+    ok(App\Assets::outdated() === [], 'mesmo arquivo com fim de linha CRLF não é apontado como antigo');
+} finally {
+    file_put_contents($jsFile, $jsNew);
+    clearstatcache();
+}
+$b->get('/admin/importacoes');
+preg_match('#assets/js/app\.js\?v=[^"]+"#', $b->body, $mJs3);
+ok(!$b->has('não é a desta versão') && ($mJs2[0] ?? '') !== '' && $mJs2[0] !== $mJs3[0], 'ao publicar o arquivo certo o aviso some e o endereço muda (o navegador não reaproveita a cópia antiga)');
+
 $anon = new Browser($BASE, $MOCK);
 $anon->req('POST', $BASE . '/admin/importacoes/bd', ['sheet_id' => $idCaro, 'modo' => 'gravar', 'confirmo' => '1'], false);
 ok(in_array($anon->status, [302, 303, 401, 403, 419], true), 'POST de importação sem sessão é barrado');

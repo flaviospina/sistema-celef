@@ -16,8 +16,8 @@ $rotulos = ['lidas' => 'Linhas com aluno lidas', 'criadas' => 'Fichas/candidatos
 <?php if ($x['status'] === 'RUNNING' && $x['kind'] === 'BD' && $cursor !== null): $pct = (int) round(100 * ($cursor['offset'] - 1) / max(1, (int) ($cursor['total'] ?? 1))); ?>
   <div class="alert alert-warning">
     <div class="mb-2">Importação em partes: <?= $e($cursor['offset'] - 1) ?> de <?= $e($cursor['total'] ?? '?') ?> linhas processadas.</div>
-    <div class="progress mb-2" role="progressbar" aria-valuenow="<?= $pct ?>" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar celef-progress" data-pct="<?= $pct ?>"></div></div>
-    <form method="post" action="<?= $e($baseUrl) ?>/admin/importacoes/execucoes/<?= $e($x['id']) ?>/continuar" data-auto-submit="1500"><?= $csrf ?><button class="btn btn-primary btn-sm">Continuar</button> <span class="small text-muted">continua sozinho em instantes…</span></form>
+    <progress class="celef-progress d-block w-100 mb-2" value="<?= $pct ?>" max="100" aria-label="Andamento da importação"><?= $pct ?>%</progress>
+    <form method="post" action="<?= $e($baseUrl) ?>/admin/importacoes/execucoes/<?= $e($x['id']) ?>/continuar" data-auto-submit="1500"><?= $csrf ?><button class="btn btn-primary btn-sm">Continuar</button> <span class="small text-muted"><?= $pct ?>% — a próxima parte começa sozinha em instantes. Se a tela não avançar em alguns segundos, clique em <strong>Continuar</strong> (repita até concluir).</span></form>
   </div>
 <?php endif; ?>
 <?php if ($x['log_excerpt']): ?><div class="alert alert-danger small"><?= $e($x['log_excerpt']) ?></div><?php endif; ?>

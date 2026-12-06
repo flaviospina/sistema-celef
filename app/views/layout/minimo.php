@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title><?= $e($titulo ?? '') ?> · <?= $e($appName) ?></title>
 <link rel="stylesheet" href="<?= $e($baseUrl) ?>/assets/vendor/bootstrap.min.css">
-<link rel="stylesheet" href="<?= $e($baseUrl) ?>/assets/css/app.css?v=<?= $e(APP_VERSION) ?>">
+<link rel="stylesheet" href="<?= $asset('assets/css/app.css') ?>">
 </head>
 <body class="celef-bg-minimo d-flex align-items-center min-vh-100">
 <main class="container py-4">

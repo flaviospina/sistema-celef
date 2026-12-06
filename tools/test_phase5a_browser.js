@@ -56,8 +56,8 @@ const ok = (c, l) => { c ? pass++ : fail++; console.log(`  ${c ? '✔' : '✘'} 
   ok(dialogs === 1 && page.url().endsWith('/admin/importacoes'), 'botão Gravar pede confirmação; cancelar não envia nada');
   const runId = php(`${BOOT} $s = App\\Database::row("SELECT * FROM connected_sheets WHERE name = :n", ["n" => "CARÔMETRO"]); $r = (new App\\Import\\BdImporter())->run($s, "BD", 2027, false, 1, time() + 30, null, 3); echo $r["run_id"];`);
   await page.goto(`${BASE}/admin/importacoes/execucoes/${runId}`);
-  const w = await page.evaluate(() => document.querySelector('.celef-progress').style.width);
-  ok(/^\d+%$/.test(w) && w !== '0%', `barra de progresso preenchida pelo script (${w}), sem estilo inline no HTML`);
+  const w = await page.evaluate(() => { const p = document.querySelector('progress.celef-progress'); return p ? p.value : -1; });
+  ok(w > 0 && w < 100, `barra de andamento nativa preenchida (${w}%), sem depender de script nem de estilo inline`);
   await page.waitForFunction(() => !document.querySelector('form[data-auto-submit]') && document.body.textContent.includes('Inconsistências encontradas'), null, { timeout: 30000 });
   txt = await page.textContent('body');
   ok(!txt.includes('em andamento') && txt.includes('SIMULAÇÃO'), 'importação em partes continua sozinha até concluir');

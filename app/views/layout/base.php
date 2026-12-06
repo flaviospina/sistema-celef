@@ -8,7 +8,7 @@
 <title><?= $e(($titulo ?? '') !== '' ? $titulo . ' · ' : '') ?><?= $e($appName) ?></title>
 <link rel="icon" href="<?= $e($baseUrl) ?>/assets/img/marca/favicon.png">
 <link rel="stylesheet" href="<?= $e($baseUrl) ?>/assets/vendor/bootstrap.min.css">
-<link rel="stylesheet" href="<?= $e($baseUrl) ?>/assets/css/app.css?v=<?= $e(APP_VERSION) ?>">
+<link rel="stylesheet" href="<?= $asset('assets/css/app.css') ?>">
 </head>
 <body class="d-flex flex-column min-vh-100">
 <header class="celef-header">
@@ -53,6 +53,6 @@
   · <a href="<?= $e($baseUrl) ?>/privacidade">Aviso de privacidade</a>
 </footer>
 <script nonce="<?= $e($nonce) ?>" src="<?= $e($baseUrl) ?>/assets/vendor/bootstrap.bundle.min.js"></script>
-<script nonce="<?= $e($nonce) ?>" src="<?= $e($baseUrl) ?>/assets/js/app.js?v=<?= $e(APP_VERSION) ?>"></script>
+<script nonce="<?= $e($nonce) ?>" src="<?= $asset('assets/js/app.js') ?>"></script>
 </body>
 </html>
