@@ -92,6 +92,7 @@ $router->post('/admin/importacoes/turmas',                        [ImportControl
 $router->get('/admin/importacoes/vinculos',                       [ImportController::class, 'links']);
 $router->post('/admin/importacoes/vinculos/confirmar',            [ImportController::class, 'confirmLinks']);
 $router->get('/admin/importacoes/execucoes/{id}',                 [ImportController::class, 'run']);
+$router->get('/admin/importacoes/execucoes/{id}/exportar',        [ImportController::class, 'runCsv']);
 $router->post('/admin/importacoes/execucoes/{id}/continuar',      [ImportController::class, 'bdContinue']);
 
 // ---- candidatos do sorteio ---------------------------------------------------------------------------------------

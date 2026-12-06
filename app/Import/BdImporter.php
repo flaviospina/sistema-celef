@@ -325,7 +325,14 @@ final class BdImporter
         $grade = FieldParser::grade($g('grade'));
         $letter = FieldParser::letter($g('letter'));
         if ($grade === null || $letter === null) {
-            $warn('SEM_TURMA', 'Ano ou turma não reconhecidos (Ano Letivo = "' . ($g('grade') ?? '') . '", Turma = "' . ($g('letter') ?? '') . '"). A ficha é importada sem matrícula em turma.');
+            // três casos diferentes para quem lê o relatório: escrito errado, saiu da escola, ou ativo sem turma (o que pede ação)
+            if ($g('grade') !== null || $g('letter') !== null) {
+                $warn('TURMA_INVALIDA', 'Ano ou turma não reconhecidos (Ano Letivo = "' . mb_substr($g('grade') ?? '', 0, 20) . '", Turma = "' . mb_substr($g('letter') ?? '', 0, 20) . '"). A ficha é importada sem matrícula em turma.');
+            } elseif ($studentStatus !== 'ATIVO') {
+                $run->finding(ImportRun::INFO, 'SEM_TURMA_INATIVO', "Linha {$rowNum} ({$label}): " . ($studentStatus === 'DESISTENTE' ? 'desistente' : 'transferido') . ' sem Ano Letivo e Turma na planilha. A ficha é importada com essa situação, sem matrícula.', null, $rowNum, $label);
+            } else {
+                $warn('SEM_TURMA', 'Ano Letivo e Turma em branco, sem indicação de desistência ou transferência. A ficha é importada sem matrícula em turma.');
+            }
         }
 
         // ---- ficha
@@ -366,7 +373,7 @@ final class BdImporter
         ];
         foreach ([1, 2] as $pos) {
             $gc = FieldParser::cpf($data['guardians'][$pos]['cpf']);
-            if ($gc['digits'] !== null && !$gc['valid']) { $warn('CPF_INVALIDO', 'CPF do ' . ($pos === 1 ? 'responsável direto' : 'segundo responsável') . ' não confere com os dígitos verificadores.'); }
+            if ($gc['digits'] !== null && !$gc['valid']) { $warn('CPF_RESP_INVALIDO', 'CPF do ' . ($pos === 1 ? 'responsável direto' : 'segundo responsável') . ' não confere com os dígitos verificadores.'); }
             $data['guardians'][$pos]['cpf'] = $gc['digits'];
         }
         $exit = $bool('exit_authorized');

@@ -305,7 +305,7 @@ cPanel → Cron Jobs, a cada 5 minutos:
 2. Em seguida, **Importar** de novo `sql/triggers.sql` (os triggers precisam conhecer as colunas novas). Nesta ordem.
 3. **Gerenciador de Arquivos**: substitua as pastas `app/` **e** `public/` pelas desta versão — as duas, sempre juntas.
    **Não toque** em `.env` nem em `storage/`.
-4. Abra `/status`: deve mostrar a versão **0.5.2** e tudo em verde. Se só `app/` for publicada, o `/status` acusa
+4. Abra `/status`: deve mostrar a versão **0.5.3** e tudo em verde. Se só `app/` for publicada, o `/status` acusa
    problema e a área administrativa mostra um aviso vermelho dizendo qual arquivo de `public/` ficou antigo.
 5. Pré-requisito das importações de planilha: Fase 4 concluída (conta técnica conectada e as planilhas CARÔMETRO e
    TURMAS-2027 cadastradas em **Admin → Planilhas conectadas**, com o **ano letivo** preenchido na de turmas).
@@ -352,6 +352,12 @@ confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
   o da fase anterior (pasta `public/` não atualizada). Agora a barra de andamento não depende de JavaScript, a tela
   orienta a clicar em **Continuar** se não avançar sozinha, e o sistema avisa quando `public/` está desatualizada.
   O endereço dos arquivos estáticos passou a levar a data do arquivo, então não é preciso limpar o cache do navegador.
+- **Versão 0.5.3 — como ler o relatório**: avisos não são falhas da importação; apontam dados da planilha. O
+  relatório agora traz, para cada tipo, o que significa e o que fazer, e o botão **Baixar a lista (CSV)** gera a
+  relação por linha da planilha (nome abreviado, sem documentos) para a secretaria corrigir na origem. Linha sem
+  Ano/Turma virou três casos: `SEM_TURMA` (aluno ativo, pede ação), `SEM_TURMA_INATIVO` (desistente ou transferido,
+  só informação) e `TURMA_INVALIDA` (valor escrito errado). CPF de responsável inválido passou a ser
+  `CPF_RESP_INVALIDO`, separado do CPF do aluno. Só publicar `app/` e `public/`; não há SQL.
 - **Limite de envio**: se o PDF for maior que o limite do servidor, a tela diz qual é o limite
   (cPanel → MultiPHP INI Editor → `upload_max_filesize` e `post_max_size`). O arquivo de 2027 tem 1,5 MB.
 - **PDF não reconhecido** (digitalizado ou protegido): use a opção "cole o texto" na mesma tela.

@@ -37,10 +37,28 @@ $rotulos = ['lidas' => 'Linhas com aluno lidas', 'criadas' => 'Fichas/candidatos
 
 <h2 class="h6">Inconsistências encontradas</h2>
 <?php if ($porCodigo === []): ?><p class="text-success small">Nenhuma inconsistência.</p><?php else: ?>
-<div class="mb-2">
-  <?php foreach ($porCodigo as $g): ?><a class="badge text-decoration-none <?= $g['severity'] === 'ERRO' ? 'text-bg-danger' : ($g['severity'] === 'AVISO' ? 'text-bg-warning' : 'text-bg-secondary') ?> <?= $filtro['codigo'] === $g['code'] ? 'border border-dark' : '' ?>"
-     href="<?= $e($baseUrl) ?>/admin/importacoes/execucoes/<?= $e($x['id']) ?>?codigo=<?= $e($g['code']) ?>"><?= $e($g['code']) ?>: <?= $e($g['n']) ?></a> <?php endforeach; ?>
-  <?php if ($filtro['codigo'] !== '' || $filtro['gravidade'] !== ''): ?><a class="small ms-2" href="<?= $e($baseUrl) ?>/admin/importacoes/execucoes/<?= $e($x['id']) ?>">limpar filtro</a><?php endif; ?>
+<?php $nErro = 0; $nAviso = 0; $nInfo = 0; foreach ($porCodigo as $g) { if ($g['severity'] === 'ERRO') { $nErro += (int) $g['n']; } elseif ($g['severity'] === 'AVISO') { $nAviso += (int) $g['n']; } else { $nInfo += (int) $g['n']; } }
+$urlExec = $baseUrl . '/admin/importacoes/execucoes/' . $x['id']; ?>
+<?php if ($x['status'] !== 'RUNNING'): ?>
+<div class="alert <?= $nErro > 0 ? 'alert-danger' : 'alert-light border' ?> py-2 small">
+  <?php if ($nErro > 0): ?><strong><?= $e($nErro) ?> linha(s) com erro não foram importadas.</strong> Veja os itens em vermelho abaixo.<?php else: ?><strong>Nenhum erro: todas as linhas com aluno foram importadas.</strong><?php endif; ?>
+  <?php if ($nAviso > 0): ?> Os <?= $e($nAviso) ?> avisos apontam dados da <strong>planilha</strong> que merecem correção na origem; não impedem o uso do sistema e somem do relatório quando a planilha for corrigida e importada de novo.<?php endif; ?>
+  <?php if ($nInfo > 0): ?> As <?= $e($nInfo) ?> informações são só registro do que foi feito.<?php endif; ?>
+</div>
+<?php endif; ?>
+<div class="table-responsive mb-2"><table class="table table-sm align-middle small">
+  <thead><tr><th>Tipo</th><th class="text-end">Qtde.</th><th>O que significa</th><th>O que fazer</th></tr></thead>
+  <tbody><?php foreach ($porCodigo as $g): $d = $catalogo[$g['code']] ?? [$g['code'], '', '']; ?>
+    <tr class="<?= $filtro['codigo'] === $g['code'] ? 'table-active' : '' ?>">
+      <td class="text-nowrap"><span class="badge <?= $g['severity'] === 'ERRO' ? 'text-bg-danger' : ($g['severity'] === 'AVISO' ? 'text-bg-warning' : 'text-bg-secondary') ?>"><?= $e($g['severity']) ?></span>
+        <a href="<?= $e($urlExec) ?>?codigo=<?= $e($g['code']) ?>" title="Ver só este tipo (<?= $e($g['code']) ?>)"><?= $e($d[0]) ?></a></td>
+      <td class="text-end fw-semibold"><?= $e($g['n']) ?></td><td><?= $e($d[1]) ?></td><td><?= $e($d[2]) ?></td>
+    </tr><?php endforeach; ?></tbody>
+</table></div>
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+  <a class="btn btn-outline-primary btn-sm" href="<?= $e($urlExec) ?>/exportar<?= $filtro['codigo'] !== '' ? '?codigo=' . $e($filtro['codigo']) : '' ?>">Baixar <?= $filtro['codigo'] !== '' ? 'este tipo' : 'a lista completa' ?> (CSV)</a>
+  <span class="small text-muted">para corrigir na planilha: traz o número da linha, o nome abreviado e o que fazer. O download fica registrado na auditoria.</span>
+  <?php if ($filtro['codigo'] !== '' || $filtro['gravidade'] !== ''): ?><a class="small ms-2" href="<?= $e($urlExec) ?>">limpar filtro</a><?php endif; ?>
 </div>
 <div class="table-responsive"><table class="table table-sm align-middle">
   <thead><tr><th>Gravidade</th><th>Tipo</th><th>Linha</th><th>Descrição</th></tr></thead>

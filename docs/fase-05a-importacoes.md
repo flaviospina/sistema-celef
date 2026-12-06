@@ -101,3 +101,17 @@ instantes…" sem avançar. A importação estava correta (as 500 linhas tinham 
 - A barra de andamento virou `<progress>` nativo (sem JavaScript, sem estilo inline) e o texto ao lado do botão
   **Continuar** explica o que fazer se a tela não avançar.
 - Ao alterar `app.js` ou `app.css`: rodar `php tools/gen_assets.php` (o teste da fase falha se esquecer).
+
+## Revisão 0.5.3 (06/12/2026): relatório de inconsistências
+
+A regravação com a 0.5.1/0.5.2 no servidor fechou sem erros (1.159 linhas; 23 fichas separadas das uniões indevidas
+da 0.5.0; 13 remanejamentos de correção), mas com 306 avisos em lista corrida, sem dizer o que pedia ação.
+
+- `App\Import\FindingCatalog`: para cada código, nome curto, o que significa e o que fazer. A tela da execução
+  mostra essa tabela (com a quantidade e o filtro por tipo) e uma frase-resumo: erros impedem a linha, avisos são
+  dados da planilha, informações são registro.
+- `GET /admin/importacoes/execucoes/{id}/exportar[?codigo=…]`: CSV (`;`, BOM) com linha da planilha, nome abreviado,
+  tipo, descrição e o que fazer. Células neutralizadas contra fórmula; download registrado na auditoria (`EXPORTAR`).
+- Códigos novos: `SEM_TURMA_INATIVO` (INFO), `TURMA_INVALIDA` (AVISO), `CPF_RESP_INVALIDO` (AVISO). `SEM_TURMA`
+  passa a significar só "aluno ativo com Ano Letivo e Turma em branco".
+- Pendente com a escola: quem são as linhas da BD sem Ano/Turma (197 na carga de 2026).
