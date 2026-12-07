@@ -11,6 +11,7 @@ use App\controllers\Admin\RolesController;
 use App\controllers\Admin\SecurityController;
 use App\controllers\Admin\SettingsController;
 use App\controllers\Admin\SheetsController;
+use App\controllers\Admin\SyncController;
 use App\controllers\Admin\TechAccountController;
 use App\controllers\Admin\UsersController;
 use App\controllers\AuthController;
@@ -94,6 +95,20 @@ $router->post('/admin/importacoes/vinculos/confirmar',            [ImportControl
 $router->get('/admin/importacoes/execucoes/{id}',                 [ImportController::class, 'run']);
 $router->get('/admin/importacoes/execucoes/{id}/exportar',        [ImportController::class, 'runCsv']);
 $router->post('/admin/importacoes/execucoes/{id}/continuar',      [ImportController::class, 'bdContinue']);
+
+// ---- administração: sincronização contínua com a aba BD --------------------------------------------------------
+$router->get('/admin/sincronizacao',                              [SyncController::class, 'index']);
+$router->get('/admin/sincronizacao/alteracoes',                   [SyncController::class, 'changes']);
+$router->post('/admin/sincronizacao/abas/{id}/sincronizar',       [SyncController::class, 'syncNow']);
+$router->post('/admin/sincronizacao/abas/{id}/leitura',           [SyncController::class, 'toggleRead']);
+$router->post('/admin/sincronizacao/abas/{id}/escrita',           [SyncController::class, 'toggleWrite']);
+$router->post('/admin/sincronizacao/abas/{id}/colunas',           [SyncController::class, 'prepareColumns']);
+$router->post('/admin/sincronizacao/ausentes/{id}',               [SyncController::class, 'decideMissing']);
+$router->post('/admin/sincronizacao/conflitos/{id}',              [SyncController::class, 'resolveConflict']);
+$router->post('/admin/sincronizacao/conflitos/{id}/ver',          [SyncController::class, 'revealConflict']);
+$router->post('/admin/sincronizacao/fila/{id}',                   [SyncController::class, 'queueItem']);
+$router->get('/admin/sincronizacao/execucoes/{id}',               [SyncController::class, 'run']);
+$router->get('/admin/sincronizacao/execucoes/{id}/exportar',      [SyncController::class, 'runCsv']);
 
 // ---- candidatos do sorteio ---------------------------------------------------------------------------------------
 $router->get('/candidatos',                  [CandidatesController::class, 'index']);

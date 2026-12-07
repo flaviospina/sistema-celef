@@ -23,6 +23,8 @@ use App\Security\SecureSession;
 
 final class ImportController extends AdminController
 {
+    use RunReports;
+
     public function __construct(Request $request)
     {
         parent::__construct($request);
@@ -220,62 +222,16 @@ final class ImportController extends AdminController
 
     // ---- execuções e vínculos -------------------------------------------------------------------------------
 
-    /** GET /admin/importacoes/execucoes/{id} */
+    /** GET /admin/importacoes/execucoes/{id} — relatório de uma importação */
     public function run(string $id): never
     {
-        $run = Database::row("SELECT r.*, u.email AS user_email, s.name AS sheet_name FROM sync_runs r LEFT JOIN users u ON u.id = r.triggered_by
-                              LEFT JOIN connected_sheets s ON s.id = r.connected_sheet_id WHERE r.id = :id AND r.kind IN ('SORTEIO_PDF','BD','TURMAS')", ['id' => (int) $id]) ?? throw HttpException::notFound();
-        $sev = $this->request->query('gravidade', '');
-        $code = $this->request->query('codigo', '');
-        $where = 'sync_run_id = :r';
-        $params = ['r' => (int) $run['id']];
-        if (in_array($sev, ['INFO', 'AVISO', 'ERRO'], true)) { $where .= ' AND severity = :s'; $params['s'] = $sev; }
-        if ($code !== '' && preg_match('/^[A-Z_]{3,30}$/', (string) $code)) { $where .= ' AND code = :c'; $params['c'] = $code; }
-        $page = max(1, (int) ($this->request->query('pagina', '1') ?? 1));
-        $per = 50;
-        $this->render('admin/importacoes/execucao', ['titulo' => 'Execução #' . $run['id'], 'secaoAdmin' => 'importacoes', 'exec' => $run,
-            'cursor' => json_decode((string) ($run['cursor_json'] ?? ''), true) ?: null, 'resumo' => json_decode((string) ($run['summary_json'] ?? ''), true) ?: [],
-            'porCodigo' => Database::rows('SELECT severity, code, COUNT(*) AS n FROM sync_findings WHERE sync_run_id = :r GROUP BY severity, code ORDER BY FIELD(severity, \'ERRO\', \'AVISO\', \'INFO\'), n DESC', ['r' => (int) $run['id']]),
-            'catalogo' => \App\Import\FindingCatalog::CODES,
-            'achados' => Database::rows("SELECT severity, code, message, `row_number` FROM sync_findings WHERE {$where} ORDER BY id LIMIT {$per} OFFSET " . (($page - 1) * $per), $params),
-            'totalAchados' => (int) Database::value("SELECT COUNT(*) FROM sync_findings WHERE {$where}", $params), 'pagina' => $page, 'porPagina' => $per, 'filtro' => ['gravidade' => $sev, 'codigo' => $code]]);
+        $this->showRun((int) $id, ['SORTEIO_PDF', 'BD', 'TURMAS'], 'importacoes', '/admin/importacoes/execucoes', '/admin/importacoes');
     }
 
-    /**
-     * GET /admin/importacoes/execucoes/{id}/exportar — CSV com a lista de inconsistências para a secretaria corrigir na planilha.
-     * Mesmo conteúdo da tela (nome abreviado, CPF mascarado), respeitando o filtro por tipo. Separador ";" e BOM para o Excel.
-     */
+    /** GET /admin/importacoes/execucoes/{id}/exportar — CSV com a lista de inconsistências */
     public function runCsv(string $id): never
     {
-        $run = Database::row("SELECT id, kind, mode FROM sync_runs WHERE id = :id AND kind IN ('SORTEIO_PDF','BD','TURMAS')", ['id' => (int) $id]) ?? throw HttpException::notFound();
-        $code = (string) $this->request->query('codigo', '');
-        $where = 'sync_run_id = :r';
-        $params = ['r' => (int) $run['id']];
-        if ($code !== '' && preg_match('/^[A-Z_]{3,30}$/', $code)) { $where .= ' AND code = :c'; $params['c'] = $code; } else { $code = ''; }
-        $rows = Database::rows("SELECT severity, code, message, `row_number`, row_key FROM sync_findings WHERE {$where} ORDER BY `row_number` IS NULL, `row_number`, id LIMIT 20000", $params);
-        AuditLog::log('EXPORTAR', 'sync_runs', (int) $run['id'], 'Baixou a lista de inconsistências da importação #' . $run['id'] . ($code !== '' ? " (tipo {$code})" : '') . ': ' . count($rows) . ' registro(s), nomes abreviados');
-
-        $out = fopen('php://temp', 'w+');
-        fwrite($out, "\xEF\xBB\xBF");
-        $put = static function (array $cells) use ($out): void {
-            // planilhas executam o que começa com = + - @: neutraliza antes de escrever
-            fputcsv($out, array_map(static fn($c) => (string) \App\Google\SheetsClient::sanitizeCell((string) ($c ?? '')), $cells), ';', '"', '');
-        };
-        $put(['Linha da planilha', 'Aluno (abreviado)', 'Gravidade', 'Tipo', 'O que é', 'Descrição', 'O que fazer']);
-        foreach ($rows as $r) {
-            [$nome, , $acao] = \App\Import\FindingCatalog::describe((string) $r['code']);
-            $desc = preg_replace('/^Linha \d+ \([^)]*\): /u', '', (string) $r['message']) ?? (string) $r['message'];
-            $put([$r['row_number'], $r['row_key'], $r['severity'], $r['code'], $nome, $desc, $acao]);
-        }
-        rewind($out);
-        $csv = (string) stream_get_contents($out);
-        fclose($out);
-        http_response_code(200);
-        header('Content-Type: text/csv; charset=utf-8');
-        header('Content-Disposition: attachment; filename="importacao-' . (int) $run['id'] . '-inconsistencias' . ($code !== '' ? '-' . strtolower($code) : '') . '.csv"');
-        header('Cache-Control: no-store');
-        echo $csv;
-        exit;
+        $this->exportRun((int) $id, ['SORTEIO_PDF', 'BD', 'TURMAS']);
     }
 
     /** GET /admin/importacoes/vinculos — matrículas ligadas à ficha só pelo nome, aguardando confirmação */

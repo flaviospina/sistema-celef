@@ -258,7 +258,7 @@ o sistema marca "Autorização inválida", alerta os administradores e as filas 
    TURMAS-2027); **Leitor** na planilha da Secretaria de Educação.
 2. **Admin → Planilhas conectadas** → cole o link, dê um nome, escolha o papel e o ano → **Cadastrar** →
    **Testar conexão**. A tela lista as abas e os cabeçalhos encontrados.
-3. A sincronização fica **desligada** até o mapeamento de colunas (Fase 5). Nada é lido nem escrito nos dados ainda.
+3. A sincronização fica **desligada** até ser ligada em **Admin → Sincronização** (seção 7).
 
 Modelo de mensagem para a Secretaria de Educação:
 
@@ -361,11 +361,94 @@ confirmação). Repetir uma importação não duplica: atualiza só o que mudou.
 - **Limite de envio**: se o PDF for maior que o limite do servidor, a tela diz qual é o limite
   (cPanel → MultiPHP INI Editor → `upload_max_filesize` e `post_max_size`). O arquivo de 2027 tem 1,5 MB.
 - **PDF não reconhecido** (digitalizado ou protegido): use a opção "cole o texto" na mesma tela.
-- As planilhas **não são alteradas** nesta fase: o sistema só lê. A escrita de volta é a Fase 5B.
+- As planilhas **não são alteradas** pelas importações: o sistema só lê. A escrita de volta é a Fase 5B (seção 7).
 
 ---
 
-## 7. Próximas fases
+## 7. Fase 5B — Sincronização contínua com a aba BD
 
-Fase 5B (sincronização contínua Sistema → planilhas, detecção de alteração externa), 6–10 (módulos),
+### 7.1 O que foi entregue
+
+| Arquivo | Conteúdo |
+|---|---|
+| `sql/migrations/003_fase5b.sql` | `connected_sheets.out_enabled`, retrato cifrado da linha em `sheet_sync_state`, `sync_conflicts.outbox_id` e a tabela `sheet_tab_sync` |
+| `app/Sync/RowState.php` | retrato (cifrado) e impressão digital de cada linha da aba; andamento da leitura por aba |
+| `app/Sync/BdSync.php` | o ciclo: lê, compara, aplica só o que mudou, registra alteração externa, linhas que sumiram e conflitos; escreve IDs e a fila de saída |
+| `app/Sync/SheetOutbox.php` | fila Sistema → Planilha (conteúdo cifrado, nova tentativa com espera crescente) |
+| `app/controllers/Admin/SyncController.php`, `app/views/admin/sincronizacao/` | tela **Admin → Sincronização** |
+| `app/controllers/Admin/RunReports.php` | relatório de execução e CSV, agora usados por Importações e por Sincronização |
+| `cron/sync_sheets.php` | leitura automática (cron a cada 5 minutos) |
+| `tools/test_phase5b.php`, `tools/test_phase5b_browser.js` | roteiros de teste (dados fictícios) |
+
+### 7.2 Como publicar
+
+1. **phpMyAdmin** → **Importar** `sql/migrations/003_fase5b.sql`; em seguida **Importar** de novo `sql/triggers.sql`.
+2. **Gerenciador de Arquivos**: substitua `app/` e `public/` (as duas) e a pasta `cron/`. **Não toque** em `.env` nem em `storage/`.
+3. `/status` deve mostrar a versão **0.6.0**, tudo em verde.
+4. **cPanel → Cron Jobs**, a cada 5 minutos (mesmo padrão do cron da planilha de logs):
+
+```
+*/5 * * * * /usr/local/bin/php /home/<usuario>/<pasta-do-projeto>/cron/sync_sheets.php >> /home/<usuario>/<pasta-do-projeto>/storage/logs/cron.log 2>&1
+```
+
+5. **Admin → Importações → Aba BD**: faça **uma** importação em modo **Gravar** (mesma planilha, aba e ano de antes).
+   Ela cria a *referência* — o retrato de cada linha — e aplica a regra nova dos desistentes (item 7.4).
+6. **Admin → Sincronização** → **Ligar leitura automática**. A partir daí o cron confere a aba a cada execução.
+7. Opcional, quando quiser que o sistema escreva na planilha: **Preparar colunas de controle** e depois
+   **Ligar escrita na planilha** (ver 7.3).
+
+### 7.3 Como funciona (Admin → Sincronização)
+
+- **Planilha → sistema.** A cada ciclo a aba é lida inteira (uma chamada à API). Se nada mudou, termina ali, sem
+  gerar registro. Se mudou, só as linhas diferentes passam pelo importador, com origem `PLANILHA:<nome>`. Cada coluna
+  alterada vira um registro de **alteração externa**: linha, coluna, valor anterior e novo (mascarados quando
+  sensíveis; saúde nunca é exibida), mais o último editor informado pelo Google Drive. Quando o último editor é a
+  própria `celef@`, o registro diz que a pessoa não pode ser identificada.
+- **Linha que sumiu.** Ninguém é apagado. O aluno aparece em *Aguardando confirmação* e um administrador escolhe
+  **Manter no sistema** ou **Enviar para a lixeira** (motivo de 10 caracteres ou mais). Se a linha voltar, o aluno
+  volta a ser acompanhado; se a ficha estiver na lixeira, o sistema avisa e não restaura sozinho.
+- **Mudança em massa.** Se uma leitura mostrar mais linhas diferentes que o limite (o maior entre 25 linhas e 25% dos
+  acompanhados; ajustável em Configurações) ou mais linhas removidas que o maior entre 10 e 10%, **nada é aplicado**, os
+  administradores são alertados e a leitura fica suspensa até uma importação manual (Simular, conferir, Gravar). Isso
+  cobre aba trocada, colada por cima, ordenada com perda de colunas ou leitura incompleta.
+- **Colunas de controle.** O botão cria, à direita dos dados, `ID SISTEMA`, `ÚLTIMA ALTERAÇÃO` e `ALTERADO POR`,
+  ocultas e protegidas (só a conta técnica edita). Nenhum dado existente é alterado. Com o `ID SISTEMA` na linha, o
+  aluno continua sendo o mesmo ainda que o nome ou o CPF sejam corrigidos na planilha.
+- **Sistema → planilha.** Só com a escrita ligada. O sistema grava o ID de cada linha e envia as alterações feitas
+  nas fichas (fila de saída). Antes de escrever, relê a aba; se alguém mexeu nela durante o ciclo, adia para o
+  seguinte. Depois de escrever, confere o que ficou.
+- **Conflito.** Mesma coluna do mesmo aluno alterada na planilha e no sistema antes de uma sincronização: nada é
+  sobrescrito. O administrador escolhe **Vale o sistema** ou **Vale a planilha**. As outras colunas seguem normalmente.
+
+### 7.4 O que vale saber
+
+- **Desistentes.** Linha da BD sem Ano e sem Turma passou a ser tratada como desistente (era aviso `SEM_TURMA`): a
+  situação do aluno vira DESISTENTE, a matrícula ativa (se houver) é encerrada e o relatório traz só a informação
+  `SEM_TURMA_INATIVO`. Na primeira gravação com esta versão, os 197 casos saem da lista de avisos.
+- **O que ainda não escreve na planilha.** A fila de saída está pronta e testada, mas quem a alimenta é a edição de
+  fichas dentro do sistema (Fase 6). Até lá, com a escrita ligada, o sistema grava apenas o `ID SISTEMA`. A escrita na
+  planilha **TURMAS** (marcar remanejado/desistente, abas REMANEJAMENTOS e DESISTENTES) entra com esses módulos, na
+  Fase 7; as listas de turma continuam por importação manual.
+- **Escrita desligada por padrão**, e ligar exige confirmar que só a conta técnica edita a planilha. A escrita é por
+  posição (linha e coluna): com outras pessoas editando ao mesmo tempo, o risco de escrever na linha errada só é
+  reduzido, não eliminado, pelas conferências antes e depois.
+- **ID copiado ou trocado.** Linha copiada para cadastrar outro aluno leva o ID junto: o sistema percebe o ID
+  repetido, identifica pelo conteúdo e corrige o ID (`ID_REPETIDO`). ID de um aluno numa linha com dados de outra
+  pessoa (CPF diferente, ou nome e nascimento que não batem) é recusado (`ID_DIVERGENTE`).
+- **Linhas que não viram ficha** (repetidas de outro aluno, ou com erro) ficam fora do acompanhamento e só voltam a
+  ser avaliadas quando forem alteradas; a quantidade aparece no painel.
+- **Cron parado.** O painel avisa. Enquanto isso, abrir a tela de Sincronização confere as abas com leitura atrasada
+  (Configurações → "Sincronizar quando um admin abre o painel").
+- **Alerta por e-mail a cada alteração externa** vem desligado (a secretaria edita a planilha todo dia); liga em
+  Configurações → Sincronização. Mudança em massa sempre alerta.
+- **Apóstrofo.** O valor que o sistema escreve começando com `=`, `+`, `-` ou `@` vai com apóstrofo na frente; na
+  leitura seguinte esse apóstrofo é desconsiderado, então não vira "alteração".
+- **Limite da autoria.** O Drive informa o último editor do *arquivo* no momento da leitura, não o autor de cada
+  célula. Se duas pessoas editarem entre duas leituras, todas as alterações daquele ciclo saem no nome da última.
+
+---
+
+## 8. Próximas fases
+
+Fases 6–10 (módulos: alunos e turmas, remanejamento/desistência/transferência, diário, documentos, indicadores) e
 11 (testes de segurança). Cada fase acrescenta aqui a sua seção "Como publicar".

@@ -21,10 +21,10 @@ final class ImportRun
     {
     }
 
-    public static function start(string $kind, bool $write, ?int $connectedSheetId, ?int $year, int $actorId, ?string $fileName = null, ?string $fileSha256 = null): self
+    public static function start(string $kind, bool $write, ?int $connectedSheetId, ?int $year, ?int $actorId, ?string $fileName = null, ?string $fileSha256 = null, string $trigger = 'MANUAL'): self
     {
         $id = Database::insert('sync_runs', [
-            'trigger_type' => 'MANUAL', 'triggered_by' => $actorId, 'connected_sheet_id' => $connectedSheetId, 'mode' => $write ? 'WRITE' : 'DRY_RUN',
+            'trigger_type' => $trigger, 'triggered_by' => $actorId, 'connected_sheet_id' => $connectedSheetId, 'mode' => $write ? 'WRITE' : 'DRY_RUN',
             'direction' => 'IN', 'status' => 'RUNNING', 'kind' => $kind, 'school_year' => $year, 'file_name' => $fileName === null ? null : mb_substr($fileName, 0, 200), 'file_sha256' => $fileSha256,
         ]);
         return new self($id, $write);

@@ -130,6 +130,12 @@ function mock_parse_range(string $range): array
             'c1' => ($m[1] ?? '') !== '' ? $col($m[1]) : 1, 'c2' => $hasEnd && ($m[3] ?? '') !== '' ? $col($m[3]) : PHP_INT_MAX];
 }
 
+/** Largura da grade da aba: a declarada em "cols" ou, na falta, o maior entre 26 e a linha mais larga. */
+function mock_cols(array $t): int
+{
+    return (int) ($t['cols'] ?? max(26, ...array_map('count', $t['values'] ?: [[]])));
+}
+
 function mock_read_values(array $sheet, string $range): array
 {
     $r = mock_parse_range($range);
@@ -189,7 +195,7 @@ function mock_api(string $dir, string $path): void
     }
     if ($method === 'GET' && $rest === '') {
         echo json_encode(['properties' => ['title' => $sheet['title']], 'sheets' => array_map(static fn($t) => [
-            'properties' => ['sheetId' => $t['gid'], 'title' => $t['title'], 'gridProperties' => ['rowCount' => max(1000, count($t['values'])), 'columnCount' => 26, 'frozenRowCount' => $t['frozen'] ?? 0]],
+            'properties' => ['sheetId' => $t['gid'], 'title' => $t['title'], 'gridProperties' => ['rowCount' => max(1000, count($t['values'])), 'columnCount' => mock_cols($t), 'frozenRowCount' => $t['frozen'] ?? 0]],
             'protectedRanges' => array_map(static fn($p) => ['protectedRangeId' => $p['id'], 'description' => $p['description']], $t['protected'] ?? [])], $sheet['tabs'])]);
         return;
     }
@@ -219,6 +225,14 @@ function mock_api(string $dir, string $path): void
         if (!$needEdit()) { return; }
         if (($body['valueInputOption'] ?? '') !== 'RAW') { mock_err(400, 'INVALID_ARGUMENT', 'esperado valueInputOption=RAW'); return; }
         $cells = 0;
+        foreach ($body['data'] as $d) {     // como na API real: escrever fora da grade é erro e nada é gravado
+            $r = mock_parse_range($d['range']);
+            foreach ($sheet['tabs'] as $t) {
+                if ($t['title'] === $r['tab'] && $r['c1'] - 1 + max(array_map('count', $d['values'] ?: [[]])) > mock_cols($t)) {
+                    mock_err(400, 'INVALID_ARGUMENT', 'Range (' . $d['range'] . ') exceeds grid limits. Max columns: ' . mock_cols($t)); return;
+                }
+            }
+        }
         foreach ($body['data'] as $d) {
             $r = mock_parse_range($d['range']);
             foreach ($sheet['tabs'] as &$t) {
@@ -249,7 +263,20 @@ function mock_api(string $dir, string $path): void
                 $replies[] = new stdClass();
             } elseif (isset($req['addProtectedRange'])) {
                 $pr = $req['addProtectedRange']['protectedRange'];
-                foreach ($sheet['tabs'] as &$t) { if ($t['gid'] === $pr['range']['sheetId']) { $t['protected'][] = ['id' => random_int(1, 999999), 'description' => $pr['description'], 'editors' => $pr['editors']['users'] ?? [], 'warningOnly' => $pr['warningOnly'] ?? false]; } } unset($t);
+                foreach ($sheet['tabs'] as &$t) { if ($t['gid'] === $pr['range']['sheetId']) { $t['protected'][] = ['id' => random_int(1, 999999), 'description' => $pr['description'], 'editors' => $pr['editors']['users'] ?? [], 'warningOnly' => $pr['warningOnly'] ?? false,
+                    'cols' => isset($pr['range']['startColumnIndex']) ? [$pr['range']['startColumnIndex'], $pr['range']['endColumnIndex']] : null]; } } unset($t);
+                $replies[] = new stdClass();
+            } elseif (isset($req['appendDimension'])) {
+                $a = $req['appendDimension'];
+                foreach ($sheet['tabs'] as &$t) { if ($t['gid'] === $a['sheetId'] && $a['dimension'] === 'COLUMNS') { $t['cols'] = mock_cols($t) + (int) $a['length']; } } unset($t);
+                $replies[] = new stdClass();
+            } elseif (isset($req['updateDimensionProperties'])) {
+                $u = $req['updateDimensionProperties'];
+                foreach ($sheet['tabs'] as &$t) {
+                    if ($t['gid'] === $u['range']['sheetId'] && $u['range']['dimension'] === 'COLUMNS' && ($u['properties']['hiddenByUser'] ?? false)) {
+                        $t['hidden'] = array_values(array_unique(array_merge($t['hidden'] ?? [], range($u['range']['startIndex'], $u['range']['endIndex'] - 1))));
+                    }
+                } unset($t);
                 $replies[] = new stdClass();
             } else {
                 $replies[] = new stdClass();

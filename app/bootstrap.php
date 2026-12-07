@@ -9,7 +9,7 @@ if (!defined('APP_ROOT')) {
 
 define('APP_PATH', APP_ROOT . '/app');
 define('STORAGE_PATH', APP_ROOT . '/storage');
-define('APP_VERSION', '0.5.3'); // Fase 5A (relatório de importação explicado e exportável)
+define('APP_VERSION', '0.6.0'); // Fase 5B (sincronização contínua com a aba BD)
 define('APP_START', microtime(true));
 
 // ---- Autoload PSR-4 simples: App\Security\Crypto → app/Security/Crypto.php ------------------------

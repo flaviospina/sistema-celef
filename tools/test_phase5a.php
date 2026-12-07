@@ -241,13 +241,13 @@ $sim = $lastRun('BD');
 $fs = $findings((int) $sim['id']);
 ok($sim['mode'] === 'DRY_RUN' && $sim['status'] === 'OK' && $b->has('SIMULAÇÃO (nada foi gravado)') && $count('SELECT COUNT(*) FROM students') === 0 && $count('SELECT COUNT(*) FROM classes') === 0 && $count('SELECT COUNT(*) FROM enrollments') === 0, 'simulação não grava aluno, turma nem matrícula');
 ok((int) $sim['rows_read'] === 9 && (int) $sim['rows_created'] === 8 && json_decode((string) $sim['summary_json'], true)['contagens']['sem_nome'] === 1, 'simulação: 9 linhas com aluno, 8 fichas seriam criadas, 1 linha sem nome pulada');
-ok(($fs['DUPLICADO_CPF'] ?? 0) === 1 && ($fs['CPF_INVALIDO'] ?? 0) === 1 && ($fs['CPF_RESP_INVALIDO'] ?? 0) === 1 && ($fs['DATA_INVALIDA'] ?? 0) === 1 && ($fs['SEM_CHAVE'] ?? 0) === 2 && ($fs['SEM_TURMA'] ?? 0) === 1 && ($fs['EMAIL_INVALIDO'] ?? 0) === 1 && ($fs['VALOR_NAO_RECONHECIDO'] ?? 0) === 1,
+ok(($fs['DUPLICADO_CPF'] ?? 0) === 1 && ($fs['CPF_INVALIDO'] ?? 0) === 1 && ($fs['CPF_RESP_INVALIDO'] ?? 0) === 1 && ($fs['DATA_INVALIDA'] ?? 0) === 1 && ($fs['SEM_CHAVE'] ?? 0) === 2 && ($fs['SEM_TURMA_INATIVO'] ?? 0) === 1 && !isset($fs['SEM_TURMA']) && ($fs['EMAIL_INVALIDO'] ?? 0) === 1 && ($fs['VALOR_NAO_RECONHECIDO'] ?? 0) === 1,
     'relatório aponta: CPF duplicado, CPF inválido (aluno e responsável), data impossível, linhas sem chave, sem turma, e-mail inválido e resposta fora do padrão', json_encode($fs));
 $msgs = implode("\n", array_column(Database::rows('SELECT message FROM sync_findings WHERE sync_run_id = :r', ['r' => $sim['id']]), 'message'));
 ok(!str_contains($msgs, 'Souza Lima') && !str_contains($msgs, $cAna) && !str_contains($msgs, '123.456.789-00') && !str_contains($msgs, '91234') && str_contains($msgs, 'Linha 4 (Carla M.)') && str_contains($msgs, '***.***.789-**'), 'relatório traz nome abreviado e CPF mascarado: nenhum dado sensível em claro');
 $b->get('/admin/importacoes/execucoes/' . $sim['id'] . '?codigo=CPF_INVALIDO');
 ok($b->has('1 registro(s)') && $b->has('limpar filtro') && $b->has('Esta foi uma simulação'), 'tela da execução filtra por tipo de inconsistência');
-ok($b->has('Nenhum erro: todas as linhas com aluno foram importadas') && $b->has('CPF do aluno inválido') && $b->has('CPF de responsável inválido') && $b->has('Aluno ativo sem turma') && $b->has('O que fazer') && $b->has('Baixar este tipo (CSV)'),
+ok($b->has('Nenhum erro: todas as linhas com aluno foram importadas') && $b->has('CPF do aluno inválido') && $b->has('CPF de responsável inválido') && $b->has('Desistente ou transferido (sem turma)') && $b->has('O que fazer') && $b->has('Baixar este tipo (CSV)'),
     'relatório explica cada tipo (o que significa e o que fazer) e separa CPF do aluno de CPF de responsável');
 $auditBefore = $count("SELECT COUNT(*) FROM audit_log WHERE action = 'EXPORTAR'");
 $csv = $b->get('/admin/importacoes/execucoes/' . $sim['id'] . '/exportar');
@@ -257,8 +257,8 @@ ok($b->status === 200 && str_contains($b->headers, 'text/csv') && str_contains($
     'lista de inconsistências baixada em CSV (uma linha por achado, com a linha da planilha e o que fazer)', $csvLines[0] . ' | ' . count($csvLines));
 ok(!str_contains($csv, 'Souza Lima') && !str_contains($csv, $cAna) && !str_contains($csv, '123.456.789-00') && !str_contains($csv, '91234') && !preg_match('/(^|;)"?[=+\-@]/m', $csv)
     && $count("SELECT COUNT(*) FROM audit_log WHERE action = 'EXPORTAR'") === $auditBefore + 1, 'o CSV não traz dado sensível em claro nem célula que comece como fórmula, e o download fica na auditoria');
-$b->get('/admin/importacoes/execucoes/' . $sim['id'] . '/exportar?codigo=SEM_TURMA');
-ok(count(array_filter(explode("\n", $b->body))) === 2 && str_contains($b->headers, 'inconsistencias-sem_turma.csv'), 'o CSV respeita o filtro por tipo');
+$b->get('/admin/importacoes/execucoes/' . $sim['id'] . '/exportar?codigo=SEM_TURMA_INATIVO');
+ok(count(array_filter(explode("\n", $b->body))) === 2 && str_contains($b->headers, 'inconsistencias-sem_turma_inativo.csv'), 'o CSV respeita o filtro por tipo');
 
 echo "== Aba BD: gravação\n";
 $b->get('/admin/importacoes');
@@ -286,7 +286,7 @@ $edu = Database::row("SELECT s.status st, e.status es, e.withdrawal_reason, e.wi
 ok($edu['st'] === 'DESISTENTE' && $edu['es'] === 'DESISTENTE' && $edu['withdrawal_reason'] === 'Mudou de cidade' && $edu['withdrawn_on'] === '2027-05-10', 'desistente: situação, motivo e data');
 $fer = Database::row("SELECT * FROM students WHERE full_name = 'Fernanda Rocha'");
 ok($fer['school_email'] === null && Crypto::decrypt($fer['observations_enc'], 'students.observations') === '=HYPERLINK("http://x","clique")', 'e-mail inválido não é gravado; texto com cara de fórmula é só texto');
-ok($count("SELECT COUNT(*) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE s.full_name = 'Daniel Alves Pinto'") === 0 && $count("SELECT COUNT(*) FROM students WHERE full_name_norm = 'GABRIEL NUNES'") === 2 && $count('SELECT COUNT(*) FROM classes WHERE school_year = 2027') === 4, 'aluno sem turma fica sem matrícula; homônimos com CPFs diferentes são dois alunos; 4 turmas criadas');
+ok($count("SELECT COUNT(*) FROM enrollments e JOIN students s ON s.id = e.student_id WHERE s.full_name = 'Daniel Alves Pinto'") === 0 && Database::value("SELECT status FROM students WHERE full_name = 'Daniel Alves Pinto'") === 'DESISTENTE' && $count("SELECT COUNT(*) FROM students WHERE full_name_norm = 'GABRIEL NUNES'") === 2 && $count('SELECT COUNT(*) FROM classes WHERE school_year = 2027') === 4, 'aluno sem turma fica sem matrícula; homônimos com CPFs diferentes são dois alunos; 4 turmas criadas');
 ok($count("SELECT COUNT(*) FROM students WHERE origin = 'CARGA_INICIAL_PLANILHA'") === 8 && $count("SELECT COUNT(*) FROM students WHERE origin = 'FORA_DA_APLICACAO'") === 0
     && $count("SELECT COUNT(*) FROM security_events WHERE kind LIKE '%FORA_DA_APLICACAO%'") === 0, 'registros marcados com a origem CARGA_INICIAL_PLANILHA; nenhum alerta de alteração fora da aplicação');
 
@@ -460,9 +460,9 @@ $b->get('/admin/importacoes');
 $b->post('/admin/importacoes/bd', ['sheet_id' => $idCaro, 'tab' => 'BD', 'school_year' => '2027', 'modo' => 'simular']);
 $st = $lastRun('BD'); $stF = $findings((int) $st['id']);
 $sev = array_column(Database::rows('SELECT code, MAX(severity) s FROM sync_findings WHERE sync_run_id = :r GROUP BY code', ['r' => $st['id']]), 's', 'code');
-ok(($stF['SEM_TURMA_INATIVO'] ?? 0) === 2 && $sev['SEM_TURMA_INATIVO'] === 'INFO' && ($stF['TURMA_INVALIDA'] ?? 0) === 1 && $sev['TURMA_INVALIDA'] === 'AVISO' && ($stF['SEM_TURMA'] ?? 0) === 2 && $sev['SEM_TURMA'] === 'AVISO',
-    'sem turma: desistente/transferido vira informação, valor escrito errado e aluno ativo sem turma ficam como avisos distintos', json_encode($stF));
-ok($b->has('Desistente ou transferido sem turma') && $b->has('Ano ou turma não reconhecidos') && $b->has('Nada a fazer.'), 'o relatório mostra os três casos com a orientação de cada um');
+ok(($stF['SEM_TURMA_INATIVO'] ?? 0) === 4 && $sev['SEM_TURMA_INATIVO'] === 'INFO' && ($stF['TURMA_INVALIDA'] ?? 0) === 1 && $sev['TURMA_INVALIDA'] === 'AVISO' && !isset($stF['SEM_TURMA']),
+    'sem Ano Letivo e Turma = desistente (regra da escola): vira informação; valor escrito errado continua como aviso', json_encode($stF));
+ok($b->has('Desistente ou transferido (sem turma)') && $b->has('Ano ou turma não reconhecidos') && $b->has('consta como desistente') && $b->has('consta como transferido'), 'o relatório mostra os casos com a orientação de cada um');
 foreach (array_keys($stF) as $codeSeen) { $semTexto = isset(App\Import\FindingCatalog::CODES[$codeSeen]) ? null : $codeSeen; if ($semTexto !== null) { break; } }
 ok(($semTexto ?? null) === null, 'todo tipo de achado emitido tem explicação no catálogo', (string) ($semTexto ?? ''));
 $putSheet($CARO, $sheetNow);

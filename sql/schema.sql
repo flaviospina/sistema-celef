@@ -454,6 +454,7 @@ CREATE TABLE IF NOT EXISTS `connected_sheets` (
   `school_year`             SMALLINT UNSIGNED NULL,
   `write_enabled`           TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'FONTE_SECRETARIA nasce 0; só Super Admin altera',
   `sync_enabled`            TINYINT(1) NOT NULL DEFAULT 1,
+  `out_enabled`             TINYINT(1) NOT NULL DEFAULT 0 COMMENT 'escrita de dados na planilha ligada pelo admin em Sincronização (além de write_enabled)',
   `owner_email`             VARCHAR(190) NULL,
   `last_test_at`            DATETIME(3) NULL,
   `last_test_result`        VARCHAR(500) NULL,
@@ -544,6 +545,8 @@ CREATE TABLE IF NOT EXISTS `sheet_sync_state` (
   `entity_id`       BIGINT UNSIGNED NULL,
   `row_hash`        CHAR(64) NOT NULL COMMENT 'SHA-256 dos valores mapeados da linha na última leitura',
   `system_version`  INT UNSIGNED NULL COMMENT 'students.version / enrollments.version na última sync',
+  `row_snapshot_enc` MEDIUMBLOB NULL COMMENT 'valores da linha na última sincronização (JSON cifrado): base para apontar a coluna alterada e detectar conflito',
+  `key_version`     TINYINT UNSIGNED NOT NULL DEFAULT 1,
   `status`          VARCHAR(25) NOT NULL DEFAULT 'OK' COMMENT 'OK | MISSING | CONFLICT | PENDING_CONFIRMATION | EXCLUDED',
   `first_seen_at`   DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   `last_seen_at`    DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
@@ -555,6 +558,19 @@ CREATE TABLE IF NOT EXISTS `sheet_sync_state` (
   KEY `ix_sync_state_status` (`status`),
   CONSTRAINT `fk_sync_state_tab` FOREIGN KEY (`tab_id`) REFERENCES `connected_sheet_tabs` (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Último estado conhecido de cada linha da planilha';
+
+CREATE TABLE IF NOT EXISTS `sheet_tab_sync` (
+  `tab_id`            BIGINT UNSIGNED NOT NULL,
+  `content_hash`      CHAR(64) NULL COMMENT 'SHA-256 do conteúdo acompanhado na última leitura completa; NULL força nova conferência',
+  `last_read_at`      DATETIME(3) NULL,
+  `last_change_at`    DATETIME(3) NULL COMMENT 'última leitura em que algo mudou',
+  `control_col`       SMALLINT UNSIGNED NULL COMMENT 'índice (1 = A) da coluna ID SISTEMA, quando preparada',
+  `last_error`        VARCHAR(500) NULL,
+  `blocked_reason`    VARCHAR(500) NULL COMMENT 'mudança em massa: leitura automática suspensa até uma importação manual',
+  `skipped_hashes`    MEDIUMTEXT NULL COMMENT 'impressões digitais das linhas com nome que não viraram ficha (repetidas ou com erro): não são reavaliadas enquanto não mudarem',
+  PRIMARY KEY (`tab_id`),
+  CONSTRAINT `fk_tab_sync_tab` FOREIGN KEY (`tab_id`) REFERENCES `connected_sheet_tabs` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Andamento da leitura contínua de cada aba (muda a cada execução, sem histórico)';
 
 -- @no-delete
 CREATE TABLE IF NOT EXISTS `sync_runs` (
@@ -626,6 +642,7 @@ CREATE TABLE IF NOT EXISTS `sync_conflicts` (
   `resolved_at`         DATETIME(3) NULL,
   `resolved_by`         BIGINT UNSIGNED NULL,
   `resolution_note`     VARCHAR(500) NULL,
+  `outbox_id`           BIGINT UNSIGNED NULL COMMENT 'item da fila de saída que ficou retido por este conflito',
   PRIMARY KEY (`id`),
   KEY `ix_conflicts_status` (`status`, `detected_at`),
   KEY `ix_conflicts_entity` (`entity`, `entity_id`),
@@ -1504,6 +1521,7 @@ CREATE TABLE IF NOT EXISTS `connected_sheets_history` (
   `school_year` SMALLINT UNSIGNED NULL,
   `write_enabled` TINYINT(1) NULL,
   `sync_enabled` TINYINT(1) NULL,
+  `out_enabled` TINYINT(1) NULL,
   `owner_email` VARCHAR(190) NULL,
   `last_test_at` DATETIME(3) NULL,
   `last_test_result` VARCHAR(500) NULL,

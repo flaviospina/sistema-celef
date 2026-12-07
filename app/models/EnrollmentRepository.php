@@ -29,7 +29,7 @@ final class EnrollmentRepository
      * @param array<string,mixed> $attrs
      * @return array{id:?int,action:string,conflict_class_id:?int}  action = created | updated | unchanged | conflict
      */
-    public static function ensure(int $studentId, int $classId, int $year, string $status, array $attrs, int $actorId): array
+    public static function ensure(int $studentId, int $classId, int $year, string $status, array $attrs, ?int $actorId): array
     {
         $attrs = array_intersect_key($attrs, array_flip(self::ATTRS));
         if (isset($attrs['exit_authorized'])) { $attrs['exit_authorized'] = (int) $attrs['exit_authorized']; }

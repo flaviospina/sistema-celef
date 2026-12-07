@@ -14,6 +14,9 @@ final class FieldParser
             return null;
         }
         $v = trim(preg_replace('/[ \t\x{00A0}]+/u', ' ', str_replace(["\r\n", "\r"], "\n", $v)) ?? $v);
+        if (preg_match('/^\'[=+\-@]/', $v)) {
+            $v = substr($v, 1);     // apóstrofo que o próprio sistema põe ao escrever (SheetsClient::sanitizeCell)
+        }
         return $v === '' || in_array(mb_strtolower($v), ['-', '--', 'n/a', '#n/a', '#ref!', 'null'], true) ? null : $v;
     }
 

@@ -13,7 +13,7 @@ final class FindingCatalog
     /** @var array<string,array{0:string,1:string,2:string}> */
     public const CODES = [
         'SEM_TURMA'            => ['Aluno ativo sem turma', 'As colunas Ano Letivo e Turma estão em branco e a linha não indica desistência nem transferência. A ficha entra, mas o aluno não aparece em nenhuma turma.', 'Preencher Ano Letivo e Turma na planilha e importar de novo. Se o aluno saiu, preencher a data ou o motivo da desistência.'],
-        'SEM_TURMA_INATIVO'    => ['Desistente ou transferido sem turma', 'A linha indica desistência ou transferência e não tem Ano Letivo nem Turma. A ficha entra com a situação correta, sem matrícula.', 'Nada a fazer.'],
+        'SEM_TURMA_INATIVO'    => ['Desistente ou transferido (sem turma)', 'A linha não tem Ano Letivo nem Turma. Pela regra da escola, é aluno que desistiu (ou foi transferido, quando a linha indica). A ficha entra com essa situação e a matrícula que estava ativa é encerrada.', 'Nada a fazer. Se o aluno continua na escola, preencher Ano Letivo e Turma na planilha.'],
         'TURMA_INVALIDA'       => ['Ano ou turma não reconhecidos', 'Há algo escrito em Ano Letivo ou Turma, mas não é um ano de 1 a 9 com uma letra de turma. A ficha entra sem matrícula.', 'Corrigir o valor na planilha (ex.: Ano Letivo 6, Turma A) e importar de novo.'],
         'CPF_INVALIDO'         => ['CPF do aluno inválido', 'O CPF do aluno não passa nos dígitos verificadores (erro de digitação ou outro documento no lugar). Ele é guardado, mas não serve para reconhecer o aluno: a identificação fica por nome e nascimento.', 'Conferir o CPF com o documento e corrigir na planilha.'],
         'CPF_RESP_INVALIDO'    => ['CPF de responsável inválido', 'O CPF de um responsável não passa nos dígitos verificadores. É guardado como está; não afeta a identificação do aluno.', 'Corrigir na planilha quando houver o documento em mãos. Não é urgente.'],
@@ -27,6 +27,11 @@ final class FindingCatalog
         'HOMONIMO'             => ['Homônimo', 'Há mais de um aluno com este nome e a linha não tem dado que permita decidir qual é.', 'Preencher o CPF ou o nascimento na planilha.'],
         'SEM_CHAVE'            => ['Identificado só pelo nome', 'A linha não tem CPF válido nem e-mail do aluno. O sistema reconhece o aluno pelo nome e pelo nascimento.', 'Nada obrigatório; preencher o CPF melhora a identificação.'],
         'REMANEJADO'           => ['Mudança de turma', 'O aluno estava em uma turma no sistema e a planilha indica outra. A matrícula antiga foi encerrada como remanejada e a nova foi aberta.', 'Conferir se a turma nova é a correta.'],
+        'CONFLITO' => ['Conflito entre planilha e sistema', 'A mesma coluna do mesmo aluno foi alterada na planilha e no sistema antes de uma sincronização.',
+            'Nada foi sobrescrito. Decida qual valor vale em Admin → Sincronização.'],
+        'LINHA_SUMIU'          => ['Linha que sumiu da aba', 'O aluno era acompanhado nesta aba e sua linha não está mais lá. Nada foi apagado no sistema.', 'Decidir em Admin → Sincronização → Aguardando confirmação.'],
+        'ID_DIVERGENTE'        => ['ID SISTEMA de outro aluno', 'A coluna oculta ID SISTEMA da linha aponta para outro aluno (a planilha foi ordenada sem levar as colunas ocultas, ou a linha foi reaproveitada). O ID foi desconsiderado.', 'Nada a fazer: o sistema regrava o ID correto. Ao ordenar, selecione a aba inteira.'],
+        'ID_REPETIDO'          => ['ID SISTEMA repetido', 'A linha foi copiada de outra e levou junto o ID SISTEMA. O ID foi desconsiderado nas duas.', 'Nada a fazer: o sistema regrava os IDs corretos.'],
         'ALUNO_NA_LIXEIRA'     => ['Aluno na lixeira', 'A ficha correspondente foi excluída no sistema; a linha foi ignorada.', 'Restaurar a ficha no sistema, se for o caso.'],
         'ERRO_LINHA'           => ['Linha não importada', 'Ocorreu um erro ao gravar esta linha; nada dela foi gravado.', 'Enviar a mensagem ao suporte do sistema.'],
         'ALUNO_EM_DUAS_TURMAS' => ['Aluno em duas turmas', 'O mesmo aluno aparece em duas turmas do mesmo ano letivo.', 'Deixar o aluno em uma só turma na planilha.'],

@@ -46,7 +46,7 @@ final class StudentRepository
     }
 
     /** Cria ficha só com o nome (aluno que aparece numa lista de turma antes de a ficha completa existir). */
-    public static function createStub(string $fullName, int $actorId, string $sourceKey = ''): int
+    public static function createStub(string $fullName, ?int $actorId, string $sourceKey = ''): int
     {
         $id = Database::insert('students', [
             'full_name' => mb_substr($fullName, 0, 160), 'full_name_norm' => mb_substr(Validator::normalizeName($fullName), 0, 160),
@@ -62,7 +62,7 @@ final class StudentRepository
      * $d traz valores em claro; aqui eles são cifrados. Chaves ausentes em $d não são tocadas.
      * @param array<string,mixed> $d  @return array{id:int,action:string}  action = created | updated
      */
-    public static function save(?array $existing, array $d, int $actorId): array
+    public static function save(?array $existing, array $d, ?int $actorId): array
     {
         $row = [];
         if (array_key_exists('full_name', $d)) {
@@ -140,7 +140,7 @@ final class StudentRepository
     }
 
     /** @param array{name?:?string,rg?:?string,cpf?:?string,phone?:?string,phone2?:?string} $g */
-    private static function saveGuardian(int $studentId, int $position, array $g, int $actorId): void
+    private static function saveGuardian(int $studentId, int $position, array $g, ?int $actorId): void
     {
         $empty = trim(implode('', array_map('strval', array_filter($g, static fn($v) => $v !== null)))) === '';
         $cur = Database::row('SELECT id, version FROM student_guardians WHERE student_id = :s AND position = :p', ['s' => $studentId, 'p' => $position]);
@@ -162,7 +162,7 @@ final class StudentRepository
     }
 
     /** @param array{name?:?string,relationship?:?string,phone?:?string} $p */
-    private static function savePickup(int $studentId, int $position, array $p, int $actorId): void
+    private static function savePickup(int $studentId, int $position, array $p, ?int $actorId): void
     {
         $empty = trim(implode('', array_map('strval', array_filter($p, static fn($v) => $v !== null)))) === '';
         $cur = Database::row('SELECT id, version FROM student_pickup_persons WHERE student_id = :s AND position = :p', ['s' => $studentId, 'p' => $position]);
@@ -180,7 +180,7 @@ final class StudentRepository
     }
 
     /** Questionário de saúde: um único JSON cifrado; nenhuma resposta fica em claro no banco. @param array<string,mixed>|null $answers */
-    private static function saveHealth(int $studentId, ?array $answers, int $actorId): void
+    private static function saveHealth(int $studentId, ?array $answers, ?int $actorId): void
     {
         $answers = array_filter($answers ?? [], static fn($v) => $v !== null && $v !== '');
         $cur = Database::row('SELECT id, version FROM student_health WHERE student_id = :s', ['s' => $studentId]);
@@ -197,7 +197,7 @@ final class StudentRepository
     }
 
     /** Registra a autorização de imagem (histórico em image_consents) só quando muda. */
-    private static function recordImageConsent(int $studentId, bool $consented, ?array $existing, int $actorId): void
+    private static function recordImageConsent(int $studentId, bool $consented, ?array $existing, ?int $actorId): void
     {
         $current = Database::row('SELECT image_consent FROM students WHERE id = :id', ['id' => $studentId]);
         $has = Database::value('SELECT 1 FROM image_consents WHERE student_id = :s LIMIT 1', ['s' => $studentId]) !== null;
@@ -207,6 +207,24 @@ final class StudentRepository
         Database::insert('image_consents', ['student_id' => $studentId, 'consented' => (int) $consented,
             'term_version' => (string) \App\Settings::get('lgpd.image_term_version', '1.0'), 'recorded_by' => $actorId, 'source' => Database::origin()]);
         Database::run('UPDATE students SET image_consent = :c, updated_by = :u WHERE id = :id', ['c' => (int) $consented, 'u' => $actorId, 'id' => $studentId]);
+    }
+
+    /**
+     * Envia a ficha para a lixeira (exclusão lógica: nada é apagado do banco; o histórico e a auditoria ficam).
+     * O motivo é obrigatório, com pelo menos 10 caracteres.
+     */
+    public static function softDelete(int $id, string $reason, int $actorId): void
+    {
+        $reason = trim($reason);
+        if (mb_strlen($reason) < 10) {
+            throw new \InvalidArgumentException('Informe o motivo da exclusão (mínimo de 10 caracteres).');
+        }
+        $s = self::find($id) ?? throw new \RuntimeException('Aluno não encontrado.');
+        if ($s['deleted_at'] !== null) {
+            return;
+        }
+        Database::updateVersioned('students', $id, (int) $s['version'], ['deleted_at' => date('Y-m-d H:i:s'), 'deleted_by' => $actorId, 'delete_reason' => mb_substr($reason, 0, 500), 'updated_by' => $actorId]);
+        AuditLog::log('EXCLUIR', 'students', $id, 'Ficha do aluno enviada para a lixeira', ['motivo' => mb_substr($reason, 0, 200)]);
     }
 
     /** Leitura dos campos cifrados em claro (uso interno dos importadores e, depois, das telas com permissão). @return array<string,?string> */

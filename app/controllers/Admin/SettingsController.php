@@ -40,6 +40,8 @@ final class SettingsController extends AdminController
             'sync.cron_minutes'      => ['Intervalo do cron (min, informativo)', 'int', 1, 60],
             'sync.opportunistic'     => ['Sincronizar quando um admin abre o painel', 'bool', 0, 1],
             'sync.log_flush_minutes' => ['Envio da fila para a planilha de logs (min)', 'int', 1, 60],
+            'sync.alert_external_changes' => ['Alertar por e-mail a cada alteração feita direto na planilha', 'bool', 0, 1],
+            'sync.mass_change_pct'   => ['Mudança em massa: % de linhas diferentes que suspende a leitura automática', 'int', 5, 100],
         ],
         'diario' => [
             'diary.edit_days' => ['Dias para o professor editar o diário sem aprovação', 'int', 0, 60],

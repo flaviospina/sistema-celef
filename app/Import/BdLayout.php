@@ -6,6 +6,7 @@ declare(strict_types=1);
 
 namespace App\Import;
 
+use App\Security\Masker;
 use App\Security\Validator;
 
 final class BdLayout
@@ -95,6 +96,49 @@ final class BdLayout
         // "Idade" existe na BD mas é calculada: não é importada.
     ];
 
+    /** Colunas de controle que o SISTEMA cria à direita da BD (ocultas e protegidas). Não são dado do aluno. */
+    public const CONTROL = ['sys_id' => 'ID SISTEMA', 'sys_updated_at' => 'ÚLTIMA ALTERAÇÃO', 'sys_updated_by' => 'ALTERADO POR'];
+
+    /** Campos cujo valor pode aparecer em claro na lista de alterações (os demais saem mascarados). */
+    private const OPEN = ['form_submitted_at', 'grade', 'letter', 'previous_class', 'transferred_on', 'weekday', 'time_range', 'teacher', 'birth_state', 'origin_school',
+        'image_consent', 'exit_authorized', 'x_rematricula', 'has_photo', 'withdrawn_on', 'x_rematricula_2026', 'reenrollment_status', 'x_apm', 'x_declaracao',
+        'x_condicao_declaracao', 'x_impressao', 'reenrolled_date', 'reenrolled_time', 'parents_separated', 'emergency_relationship', 'p1_relationship', 'p2_relationship'];
+
+    /** O campo pode aparecer em claro nas telas e nos registros (não identifica nem expõe ninguém)? */
+    public static function isOpen(string $field): bool
+    {
+        return in_array($field, self::OPEN, true);
+    }
+
+    /** Cabeçalho da coluna na planilha para um campo (de dado ou de controle). */
+    public static function header(string $field): string
+    {
+        return self::FIELDS[$field][0] ?? self::CONTROL[$field] ?? $field;
+    }
+
+    /**
+     * Valor de uma coluna pronto para aparecer em relatório, auditoria ou alerta: documentos, contatos, endereço e saúde
+     * nunca saem em claro.
+     */
+    public static function mask(string $field, ?string $value): string
+    {
+        $v = trim((string) $value);
+        if ($v === '') {
+            return '(vazio)';
+        }
+        return match (true) {
+            in_array($field, self::OPEN, true)                    => mb_substr($v, 0, 60),
+            str_starts_with($field, 'h_')                         => '(informação de saúde)',
+            str_ends_with($field, 'cpf')                          => Masker::cpf(preg_replace('/\D/', '', $v) ?? ''),
+            str_ends_with($field, 'rg')                           => Masker::rg($v),
+            str_contains($field, 'phone')                         => Masker::phone($v),
+            str_contains($field, 'email')                         => Masker::email($v),
+            str_ends_with($field, 'name') || $field === 'filled_by' => Masker::name($v),
+            $field === 'birth_date'                               => preg_match('/(\d{4})\s*$/', $v, $m) ? '**/**/' . $m[1] : '***',
+            default                                               => Masker::generic($v),
+        };
+    }
+
     /** Chave de comparação de cabeçalho: sem acento, maiúsculas, espaços e quebras de linha colapsados, sem "?" e ":" finais. */
     public static function key(string $header): string
     {
@@ -105,7 +149,7 @@ final class BdLayout
     /**
      * Resolve em que coluna está cada campo.
      * @param list<string> $headerRow
-     * @return array{map:array<string,int>,missing:list<string>,required_missing:list<string>,unknown:list<string>}
+     * @return array{map:array<string,int>,control:array<string,int>,missing:list<string>,required_missing:list<string>,unknown:list<string>}
      */
     public static function resolve(array $headerRow): array
     {
@@ -133,12 +177,20 @@ final class BdLayout
             $map[$field] = $idx;
             $used[$idx] = true;
         }
+        $control = [];
+        foreach (self::CONTROL as $field => $header) {
+            $idx = $positions[self::key($header)][0] ?? null;
+            if ($idx !== null) {
+                $control[$field] = $idx;
+                $used[$idx] = true;
+            }
+        }
         $unknown = [];
         foreach ($headerRow as $i => $h) {
             if (trim((string) $h) !== '' && !isset($used[$i]) && self::key((string) $h) !== 'IDADE') {
                 $unknown[] = SheetColumn::letter($i + 1) . ': ' . trim(str_replace(["\r", "\n"], ' ', (string) $h));
             }
         }
-        return ['map' => $map, 'missing' => $missing, 'required_missing' => $requiredMissing, 'unknown' => $unknown];
+        return ['map' => $map, 'control' => $control, 'missing' => $missing, 'required_missing' => $requiredMissing, 'unknown' => $unknown];
     }
 }

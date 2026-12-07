@@ -12,7 +12,7 @@ final class ClassRepository
     /** @var array<string,array<string,mixed>> cache por execução */
     private static array $cache = [];
 
-    public static function ensureYear(int $year, int $actorId): void
+    public static function ensureYear(int $year, ?int $actorId): void
     {
         if (Database::value('SELECT 1 FROM school_years WHERE school_year = :y', ['y' => $year]) === null) {
             Database::insert('school_years', ['school_year' => $year, 'label' => "Ano letivo {$year}", 'is_current' => 0, 'created_by' => $actorId]);
@@ -31,7 +31,7 @@ final class ClassRepository
      * Com $fillOnly, um atributo já preenchido não é trocado.
      * @param array<string,mixed> $attrs  @return array{id:int,created:bool,updated:bool}
      */
-    public static function findOrCreate(int $year, int $grade, string $letter, array $attrs, int $actorId, bool $fillOnly = false): array
+    public static function findOrCreate(int $year, int $grade, string $letter, array $attrs, ?int $actorId, bool $fillOnly = false): array
     {
         $letter = mb_strtoupper($letter);
         $attrs = array_intersect_key($attrs, array_flip(['weekday', 'starts_at', 'ends_at', 'period', 'teacher_name', 'is_closed', 'sheet_title', 'classroom_email']));

@@ -155,6 +155,8 @@ INSERT IGNORE INTO `settings` (`setting_key`, `value_json`, `value_type`, `group
   ('sync.cron_minutes',               '5',      'int',    'sync',        'Intervalo configurado no cron do cPanel (informativo)', 0, 'SEED'),
   ('sync.opportunistic',              'true',   'bool',   'sync',        'Disparar sincronização quando um admin acessa o painel', 0, 'SEED'),
   ('sync.log_flush_minutes',          '2',      'int',    'sync',        'Intervalo de envio da fila para a planilha de logs', 0, 'SEED'),
+  ('sync.alert_external_changes',     'false',  'bool',   'sync',        'Enviar e-mail aos administradores a cada alteração feita direto na planilha', 0, 'SEED'),
+  ('sync.mass_change_pct',            '25',     'int',    'sync',        'Percentual de linhas diferentes que suspende a leitura automática (mudança em massa)', 0, 'SEED'),
   ('sync.missing_row_policy',         '"CONFIRMAR"', 'string', 'sync',   'Aluno que sumiu da planilha: CONFIRMAR (fila) — nunca excluir automaticamente', 1, 'SEED'),
   ('sheets.technical_account_email',  '"celef@scseduca.com.br"', 'string', 'sync', 'Conta técnica padrão que lê e grava nas planilhas', 1, 'SEED'),
   ('alerts.emails',                   '[]',     'list',   'alertas',     'E-mails que recebem alertas (vazio = todos os administradores ativos)', 1, 'SEED'),

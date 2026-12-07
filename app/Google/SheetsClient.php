@@ -177,6 +177,28 @@ final class SheetsClient
         ]]];
     }
 
+    /** Acrescenta colunas ao fim da grade da aba. @return array<string,mixed> */
+    public static function reqAppendColumns(int $gid, int $count): array
+    {
+        return ['appendDimension' => ['sheetId' => $gid, 'dimension' => 'COLUMNS', 'length' => $count]];
+    }
+
+    /** Oculta as colunas [inicio, fim) (índices 0-based). @return array<string,mixed> */
+    public static function reqHideColumns(int $gid, int $start, int $end): array
+    {
+        return ['updateDimensionProperties' => ['range' => ['sheetId' => $gid, 'dimension' => 'COLUMNS', 'startIndex' => $start, 'endIndex' => $end],
+            'properties' => ['hiddenByUser' => true], 'fields' => 'hiddenByUser']];
+    }
+
+    /** Protege as colunas [inicio, fim) (índices 0-based): só os e-mails informados editam. @param list<string> $editors @return array<string,mixed> */
+    public static function reqProtectColumns(int $gid, string $description, array $editors, int $start, int $end): array
+    {
+        return ['addProtectedRange' => ['protectedRange' => [
+            'range' => ['sheetId' => $gid, 'startColumnIndex' => $start, 'endColumnIndex' => $end], 'description' => $description, 'warningOnly' => false,
+            'editors' => ['users' => array_values($editors), 'domainUsersCanEdit' => false],
+        ]]];
+    }
+
     /** Cabeçalho em negrito com fundo cinza. @return array<string,mixed> */
     public static function reqHeaderStyle(int $gid, int $cols): array
     {

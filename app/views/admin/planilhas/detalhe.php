@@ -33,7 +33,7 @@
     <div class="col-md-4"><label class="form-label" for="school_year">Ano letivo</label><input class="form-control" type="number" id="school_year" name="school_year" min="2020" max="2100" value="<?= $e($p['school_year']) ?>"></div>
     <?php if ($isSuperAdmin): ?><div class="col-12"><label class="form-label small" for="confirmar">Só para permitir <strong>escrita na planilha da Secretaria</strong>: digite SIM</label><input class="form-control form-control-sm" id="confirmar" name="confirmar_escrita_secretaria" maxlength="3" autocomplete="off" style="max-width:8rem"></div><?php endif; ?>
     <div class="col-12"><button class="btn btn-primary btn-sm">Salvar</button>
-      <span class="small text-muted ms-2">Escrita <?= $p['write_enabled'] ? 'permitida' : 'bloqueada (somente leitura)' ?> · sincronização <?= $p['sync_enabled'] ? 'ligada' : 'desligada (liga após o mapeamento de colunas, Fase 5)' ?> · dono: <?= $e($p['owner_email'] ?? 'desconhecido') ?></span></div>
+      <span class="small text-muted ms-2">Escrita <?= $p['write_enabled'] ? 'permitida' : 'bloqueada (somente leitura)' ?> · sincronização <?= $p['sync_enabled'] ? 'ligada' : 'desligada (liga em Admin → Sincronização)' ?> · dono: <?= $e($p['owner_email'] ?? 'desconhecido') ?></span></div>
   </form>
 </div></div>
 <h2 class="h6">Abas registradas</h2>
